@@ -1,0 +1,2408 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070A0F">
+<title>معمل — إدارة وصيانة أجهزة المعامل</title>
+<style>
+:root{
+  --bg:#070A0F; --panel:#0E131B; --panel2:#131A24; --panel3:#182130;
+  --line:#1D2735; --line2:#2B384B;
+  --txt:#E7EEF8; --dim:#8C9AAF; --dim2:#5E6C82;
+  --acc:#22D3C5; --acc-dim:#0E4A47; --amber:#F5A524; --bad:#F4506A; --ok:#35D399; --blue:#4E9BFF; --violet:#9B8CFF;
+  --r:14px; --r2:10px;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(900px 500px at 100% -10%, rgba(34,211,197,.07), transparent 60%),
+    radial-gradient(700px 400px at -10% 110%, rgba(78,155,255,.06), transparent 60%),
+    var(--bg);
+  color:var(--txt);
+  font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Arabic",Tahoma,Arial,sans-serif;
+  font-size:15px; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--txt);background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:11px 12px;width:100%;outline:none}
+input:focus,select,textarea:focus{border-color:var(--acc)}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);background-position:calc(0% + 16px) 50%,calc(0% + 21px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-left:34px}
+textarea{min-height:96px;resize:vertical;line-height:1.7}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- shell ---------- */
+.shell{display:flex;min-height:100vh;flex-direction:column}
+.top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;
+  padding:12px 16px;background:rgba(7,10,15,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.logo{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(160deg,#153A38,#0C1B24);border:1px solid #21514E;flex:none}
+.brand-t{font-size:17px;font-weight:700;letter-spacing:0}
+.brand-s{font-size:10.5px;color:var(--dim2);margin-top:-3px;white-space:nowrap}
+.top-right{margin-inline-start:auto;display:flex;align-items:center;gap:8px}
+.clock{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim);
+  border:1px solid var(--line2);border-radius:999px;padding:5px 10px;background:var(--panel);white-space:nowrap}
+.clock .dot{width:6px;height:6px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px rgba(34,211,197,.13)}
+.who{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:999px;padding:4px 10px 4px 4px;background:var(--panel)}
+.av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:var(--panel3);color:var(--acc);border:1px solid var(--line2);flex:none}
+.who b{font-size:11.5px;font-weight:600;display:block;line-height:1.2;white-space:nowrap}
+.who span{font-size:9.5px;color:var(--dim2);display:block;line-height:1.2;white-space:nowrap}
+.who>div{min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:104px}
+
+main{flex:1;width:100%;max-width:1080px;margin:0 auto;padding:16px 16px 120px}
+.page-h{display:flex;align-items:flex-end;gap:10px;margin:2px 0 14px}
+.page-h h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.2px}
+.page-h p{margin:0;font-size:12px;color:var(--dim2)}
+.page-h .sp{margin-inline-start:auto}
+
+/* ---------- nav ---------- */
+.nav{position:fixed;inset-inline:0;bottom:0;z-index:45;display:flex;justify-content:space-around;gap:2px;
+  background:rgba(10,14,20,.94);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:7px 6px calc(7px + env(safe-area-inset-bottom))}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:10px;color:var(--dim2);font-size:10.5px}
+.nav button svg{width:21px;height:21px;stroke-width:1.7}
+.nav button.on{color:var(--acc);background:rgba(34,211,197,.08)}
+.nav button.on svg{stroke-width:2}
+
+/* ---------- cards ---------- */
+.card{background:linear-gradient(180deg,var(--panel),#0B1017);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.card+.card{margin-top:10px}
+.card-h{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.card-h h3{margin:0;font-size:13.5px;font-weight:600;color:#CBD8E8}
+.card-h .sp{margin-inline-start:auto}
+.eyebrow{font-size:10.5px;color:var(--dim2);letter-spacing:.06em;text-transform:uppercase}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:760px){.grid4{grid-template-columns:repeat(4,1fr)}.grid3{grid-template-columns:repeat(3,1fr)}}
+
+.kpi{background:linear-gradient(180deg,var(--panel2),#0C1219);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi .k{font-size:11px;color:var(--dim);display:flex;align-items:center;gap:5px}
+.kpi .v{font-size:24px;font-weight:700;letter-spacing:-.5px;margin-top:3px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:10.5px;color:var(--dim2);margin-top:1px}
+.kpi.warn .v{color:var(--amber)} .kpi.bad .v{color:var(--bad)} .kpi.ok .v{color:var(--ok)} .kpi.acc .v{color:var(--acc)}
+
+/* ---------- pills / tags ---------- */
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:3px 8px;border-radius:999px;
+  border:1px solid var(--line2);color:var(--dim);background:var(--panel2);white-space:nowrap;font-weight:500}
+.pill.ok{color:#7BEBC4;border-color:#1B5A45;background:#0B2A22}
+.pill.warn{color:#FFC978;border-color:#5A4520;background:#2A2110}
+.pill.bad{color:#FF9AAB;border-color:#5C2634;background:#2A1119}
+.pill.acc{color:#7EE8DF;border-color:#1B5250;background:#082C2B}
+.pill.blue{color:#9CC6FF;border-color:#1F3E68;background:#0C1A2C}
+.pill.mute{color:var(--dim2)}
+.pill .d{width:5px;height:5px;border-radius:50%;background:currentColor}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 15px;border-radius:11px;
+  border:1px solid var(--line2);background:var(--panel2);font-size:13.5px;font-weight:600;transition:.15s}
+.btn:active{transform:scale(.985)}
+.btn.p{background:linear-gradient(180deg,#26D6C8,#14A79C);color:#04120F;border-color:#2EE0D1;box-shadow:0 6px 20px -8px rgba(34,211,197,.7)}
+.btn.g{background:linear-gradient(180deg,#2F3D52,#222C3B);border-color:#3C4B62}
+.btn.danger{color:#FFB3C0;border-color:#5C2634;background:#24101A}
+.btn.w{width:100%}
+.btn.sm{padding:7px 11px;font-size:12px;border-radius:9px}
+.btn.ghost{background:transparent;border-color:var(--line2);color:var(--dim)}
+.btn:disabled{opacity:.42;pointer-events:none}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- list rows ---------- */
+.list{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:11px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line);flex:none;color:var(--dim)}
+.row .t{min-width:0;flex:1}
+.row .t b{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .t span{display:block;font-size:11px;color:var(--dim2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .end{flex:none;text-align:end}
+.row.tap:active{background:var(--panel2)}
+
+/* ---------- device card ---------- */
+.dev{display:block;width:100%;text-align:start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.dev .code{font-family:var(--mono);font-size:11px;color:var(--acc);letter-spacing:.04em}
+.dev .nm{font-size:13.5px;font-weight:600;margin-top:2px}
+.dev .meta{font-size:11px;color:var(--dim2);margin-top:1px}
+.dev-grid{display:grid;grid-template-columns:1fr;gap:9px}
+@media(min-width:640px){.dev-grid{grid-template-columns:1fr 1fr}}
+
+/* ---------- forms ---------- */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11.5px;color:var(--dim);margin-bottom:5px}
+.field .hint{font-size:10.5px;color:var(--dim2);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ---------- qr ---------- */
+.qr-wrap{background:#fff;border-radius:12px;padding:10px;width:170px;height:170px;margin:0 auto}
+.qr-mini{width:56px;height:56px;background:#fff;border-radius:6px;padding:3px;flex:none}
+.qr-cap{text-align:center;font-size:10.5px;color:var(--dim2);margin-top:7px}
+
+/* ---------- timeline ---------- */
+.tl{position:relative;padding-inline-start:20px}
+.tl:before{content:"";position:absolute;inset-inline-start:5px;top:8px;bottom:8px;width:1px;background:var(--line2)}
+.tl .ev{position:relative;padding:6px 0}
+.tl .ev:before{content:"";position:absolute;inset-inline-start:-19px;top:13px;width:9px;height:9px;border-radius:50%;background:var(--panel3);border:1.5px solid var(--line2)}
+.tl .ev.done:before{background:var(--acc);border-color:var(--acc);box-shadow:0 0 0 3px rgba(34,211,197,.12)}
+.tl .ev.now:before{background:var(--amber);border-color:var(--amber);box-shadow:0 0 0 3px rgba(245,165,36,.16)}
+.tl .ev .l{font-size:12.5px;font-weight:600;color:#C6D4E6}
+.tl .ev .m{font-size:11px;color:var(--dim2)}
+.tl .ev.pend .l{color:var(--dim2);font-weight:500}
+
+/* ---------- metrics ---------- */
+.metric{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.metric:last-child{border-bottom:0}
+.metric .l{font-size:12px;color:var(--dim)}
+.metric .v{font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:99px;background:#182130;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#14A79C,#2EE0D1)}
+.bar.amber>i{background:linear-gradient(90deg,#B07415,#F5A524)}
+.bar.bad>i{background:linear-gradient(90deg,#A3283D,#F4506A)}
+
+/* ---------- charts ---------- */
+.chart{width:100%;overflow:visible}
+.hbar{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.hbar .lab{font-size:11.5px;width:96px;flex:none;color:var(--dim);text-align:start}
+.hbar .track{flex:1;height:16px;border-radius:5px;background:#141C27;overflow:hidden;position:relative}
+.hbar .track>i{display:block;height:100%;background:linear-gradient(90deg,#155F5B,#22D3C5);border-radius:5px}
+.hbar .val{font-size:11px;width:34px;text-align:end;color:#C6D4E6;font-variant-numeric:tabular-nums;flex:none}
+
+/* ---------- misc ---------- */
+.sheet-back{position:fixed;inset:0;z-index:60;background:rgba(3,5,8,.72);backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:560px;background:var(--panel);border:1px solid var(--line2);border-bottom:0;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto}
+.sheet h3{margin:0 0 10px;font-size:15px}
+.sep{height:1px;background:var(--line);margin:14px 0}
+.note{font-size:11.5px;color:var(--dim2);line-height:1.65}
+.banner{display:flex;gap:9px;padding:10px 12px;border-radius:11px;border:1px solid var(--line2);background:var(--panel2);font-size:11.5px;color:var(--dim);line-height:1.6}
+.banner.acc{border-color:#1B5250;background:#082A29;color:#9FE9E2}
+.banner.warn{border-color:#5A4520;background:#241C0E;color:#F2C98A}
+.banner.bad{border-color:#5C2634;background:#25101A;color:#FFB3C0}
+.seg{display:flex;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;overflow:auto}
+.seg button{flex:1;padding:7px 10px;border-radius:7px;font-size:12px;color:var(--dim);white-space:nowrap}
+.seg button.on{background:var(--panel3);color:var(--txt);box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{text-align:start;font-weight:500;color:var(--dim2);font-size:10.5px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tbl td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.hide{display:none!important}
+.empty{text-align:center;color:var(--dim2);font-size:12px;padding:26px 10px}
+.fade-in{animation:fi .22s ease-out}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* login */
+.login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:26px 18px;max-width:520px;margin:0 auto}
+.login .hero{text-align:center;margin-bottom:24px}
+.login .hero .mk{width:58px;height:58px;border-radius:16px;margin:0 auto 12px;display:grid;place-items:center;background:linear-gradient(160deg,#16413D,#0B1A22);border:1px solid #235652}
+.login h1{font-size:26px;margin:0;letter-spacing:-.4px}
+.login .sub{color:var(--dim);font-size:12.5px;margin-top:4px}
+.roles{display:grid;gap:9px}
+.role{display:flex;align-items:center;gap:11px;width:100%;text-align:start;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);transition:.15s}
+.role:active{transform:scale(.99);border-color:var(--line2)}
+.role .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line2);flex:none}
+.role b{display:block;font-size:13.5px}
+.role span{display:block;font-size:11px;color:var(--dim2)}
+.role .ar{margin-inline-start:auto;color:var(--dim2)}
+
+/* demo guide */
+.guide{position:fixed;inset-inline:12px;bottom:78px;z-index:44;background:rgba(13,19,27,.97);border:1px solid #2A4350;
+  border-radius:14px;padding:11px 12px;backdrop-filter:blur(10px);box-shadow:0 12px 34px -14px #000}
+.guide .gh{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--acc);margin-bottom:5px}
+.guide .gt{font-size:12.5px;line-height:1.55;color:#D6E2F1}
+.guide .gb{display:flex;gap:7px;margin-top:9px}
+.guide .gb .btn{flex:1;padding:8px;font-size:12px}
+.guide .x{margin-inline-start:auto;color:var(--dim2);font-size:15px;line-height:1;padding:0 2px}
+
+@media(min-width:900px){
+  .shell{flex-direction:row}
+  .top{position:sticky;top:0;width:100%}
+  main{padding:22px 26px 60px}
+  .nav{position:sticky;top:0;bottom:auto;flex-direction:column;justify-content:flex-start;gap:4px;
+    width:214px;flex:none;height:100vh;border-top:0;border-inline-end:1px solid var(--line);padding:16px 10px}
+  .nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:11px;font-size:13px;padding:10px 12px}
+  .nav button.on{background:rgba(34,211,197,.1)}
+  .guide{inset-inline-start:auto;inset-inline-end:22px;bottom:22px;width:340px}
+  body{--nav-w:214px}
+  .shell{flex-wrap:wrap}
+  .top{order:0;flex-basis:100%}
+  .nav{order:1} main{order:2;flex:1}
+}
+
+/* toast */
+.toast{position:fixed;inset-inline:16px;bottom:92px;z-index:80;background:#13202B;border:1px solid #2C4756;
+  color:#DCE9F5;font-size:12.5px;padding:11px 14px;border-radius:12px;text-align:center;
+  opacity:0;transform:translateY(10px);pointer-events:none;transition:.22s;box-shadow:0 14px 30px -14px #000}
+.toast.show{opacity:1;transform:none}
+@media(min-width:900px){.toast{inset-inline:auto;inset-inline-end:24px;bottom:24px;max-width:340px}}
+@media print{.nav,.top,.guide,.toast{display:none!important}body{background:#fff;color:#000}}
+
+/* icon sizing */
+svg{width:18px;height:18px;flex:none;display:block}
+.nav button svg{width:21px;height:21px}
+.row .ic svg{width:17px;height:17px}
+.role .ic svg{width:19px;height:19px}
+.btn svg{width:15px;height:15px}
+.guide .gh svg{width:13px;height:13px}
+.qr-mini svg,.qr-wrap svg{width:100%;height:100%}
+.logo svg{width:19px;height:19px}
+.guide .gt svg{width:13px;height:13px}
+main{padding-bottom:130px}
+body.guide-on main{padding-bottom:230px}
+@media(min-width:900px){body.guide-on main{padding-bottom:80px}}
+
+body.guide-on .toast{bottom:300px}
+@media(min-width:900px){body.guide-on .toast{bottom:24px}}
+
+.guide .gh span{white-space:nowrap}
+.guide .gh .x{margin-inline-start:0}
+.guide .gh .x:first-of-type{margin-inline-start:auto}
+.guide{padding:10px 12px}
+</style></head><body><div id="app"></div><script>
+/* Minimal QR encoder — byte mode, ECC level M, versions 1..6.
+   Enough for device deep links. No dependencies, works offline. */
+(function (global) {
+  'use strict';
+
+  var EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  (function () {
+    var x = 1;
+    for (var i = 0; i < 255; i++) {
+      EXP[i] = x;
+      LOG[x] = i;
+      x <<= 1;
+      if (x & 0x100) x ^= 0x11d;
+    }
+    for (var j = 255; j < 512; j++) EXP[j] = EXP[j - 255];
+  })();
+
+  function gmul(a, b) {
+    if (a === 0 || b === 0) return 0;
+    return EXP[LOG[a] + LOG[b]];
+  }
+
+  function rsGenPoly(deg) {
+    var poly = [1];
+    for (var i = 0; i < deg; i++) {
+      var next = new Array(poly.length + 1).fill(0);
+      for (var j = 0; j < poly.length; j++) {
+        next[j] ^= poly[j];
+        next[j + 1] ^= gmul(poly[j], EXP[i]);
+      }
+      poly = next;
+    }
+    return poly;
+  }
+
+  function rsEncode(data, eccLen) {
+    var gen = rsGenPoly(eccLen);
+    var res = new Array(eccLen).fill(0);
+    for (var i = 0; i < data.length; i++) {
+      var factor = data[i] ^ res[0];
+      res.shift();
+      res.push(0);
+      for (var j = 0; j < eccLen; j++) res[j] ^= gmul(gen[j + 1], factor);
+    }
+    return res;
+  }
+
+  // version -> {data: data codewords total, ecc: ecc per block, blocks: [count, dataLen][] }
+  var SPEC = {
+    1: { data: 16, ecc: 10, blocks: [[1, 16]] },
+    2: { data: 28, ecc: 16, blocks: [[1, 28]] },
+    3: { data: 44, ecc: 26, blocks: [[1, 44]] },
+    4: { data: 64, ecc: 18, blocks: [[2, 32]] },
+    5: { data: 86, ecc: 24, blocks: [[2, 43]] },
+    6: { data: 108, ecc: 16, blocks: [[4, 27]] }
+  };
+
+  var ALIGN = {
+    1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30], 6: [6, 34]
+  };
+
+  function utf8Bytes(str) {
+    var out = [];
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) { out.push(0xc0 | (c >> 6), 0x80 | (c & 63)); }
+      else { out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+    }
+    return out;
+  }
+
+  function pickVersion(byteLen) {
+    for (var v = 1; v <= 6; v++) {
+      var need = 4 + 8 + byteLen * 8; // mode + count(8) + payload
+      if (need <= SPEC[v].data * 8) return v;
+    }
+    return 6;
+  }
+
+  function buildData(bytes, version) {
+    var spec = SPEC[version];
+    var bits = [];
+    function push(val, len) { for (var i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); }
+    push(4, 4);                 // byte mode
+    push(bytes.length, 8);      // char count (versions 1-9 use 8 bits)
+    for (var i = 0; i < bytes.length; i++) push(bytes[i], 8);
+    var cap = spec.data * 8;
+    var term = Math.min(4, cap - bits.length);
+    for (var t = 0; t < term; t++) bits.push(0);
+    while (bits.length % 8 !== 0) bits.push(0);
+    var cw = [];
+    for (var b = 0; b < bits.length; b += 8) {
+      var v = 0;
+      for (var k = 0; k < 8; k++) v = (v << 1) | bits[b + k];
+      cw.push(v);
+    }
+    var pad = [0xec, 0x11], p = 0;
+    while (cw.length < spec.data) { cw.push(pad[p % 2]); p++; }
+
+    // split into blocks
+    var blocks = [], offset = 0;
+    for (var bi = 0; bi < spec.blocks.length; bi++) {
+      var count = spec.blocks[bi][0], len = spec.blocks[bi][1];
+      for (var c = 0; c < count; c++) {
+        blocks.push(cw.slice(offset, offset + len));
+        offset += len;
+      }
+    }
+    var eccBlocks = blocks.map(function (b) { return rsEncode(b, spec.ecc); });
+    var maxLen = Math.max.apply(null, blocks.map(function (b) { return b.length; }));
+    var out = [];
+    for (var i2 = 0; i2 < maxLen; i2++) {
+      for (var b2 = 0; b2 < blocks.length; b2++) {
+        if (i2 < blocks[b2].length) out.push(blocks[b2][i2]);
+      }
+    }
+    for (var e = 0; e < spec.ecc; e++) {
+      for (var b3 = 0; b3 < eccBlocks.length; b3++) out.push(eccBlocks[b3][e]);
+    }
+    return out;
+  }
+
+  function makeMatrix(version) {
+    var size = version * 4 + 17;
+    var m = [], reserved = [];
+    for (var r = 0; r < size; r++) {
+      m.push(new Array(size).fill(0));
+      reserved.push(new Array(size).fill(false));
+    }
+    function setFn(r, c, v) { m[r][c] = v ? 1 : 0; reserved[r][c] = true; }
+
+    // finder patterns + separators
+    [[0, 0], [0, size - 7], [size - 7, 0]].forEach(function (pos) {
+      for (var r = -1; r <= 7; r++) {
+        for (var c = -1; c <= 7; c++) {
+          var rr = pos[0] + r, cc = pos[1] + c;
+          if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
+          var on = (r >= 0 && r <= 6 && (c === 0 || c === 6)) ||
+                   (c >= 0 && c <= 6 && (r === 0 || r === 6)) ||
+                   (r >= 2 && r <= 4 && c >= 2 && c <= 4);
+          setFn(rr, cc, on);
+        }
+      }
+    });
+
+    // timing patterns
+    for (var i = 8; i < size - 8; i++) {
+      setFn(6, i, i % 2 === 0);
+      setFn(i, 6, i % 2 === 0);
+    }
+
+    // alignment patterns
+    var ap = ALIGN[version];
+    for (var a = 0; a < ap.length; a++) {
+      for (var b = 0; b < ap.length; b++) {
+        var ar = ap[a], ac = ap[b];
+        if ((ar === 6 && ac === 6) || (ar === 6 && ac === size - 7) || (ar === size - 7 && ac === 6)) continue;
+        for (var dr = -2; dr <= 2; dr++) {
+          for (var dc = -2; dc <= 2; dc++) {
+            var on2 = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+            setFn(ar + dr, ac + dc, on2);
+          }
+        }
+      }
+    }
+
+    // dark module
+    setFn(size - 8, 8, 1);
+
+    // reserve format areas
+    for (var f = 0; f <= 8; f++) {
+      if (f !== 6) { reserved[8][f] = true; reserved[f][8] = true; }
+    }
+    for (var g = 0; g < 8; g++) { reserved[8][size - 1 - g] = true; reserved[size - 1 - g][8] = true; }
+    reserved[8][size - 8] = true;
+    return { m: m, reserved: reserved, size: size };
+  }
+
+  function placeData(mat, codewords, version) {
+    var size = mat.size, m = mat.m, reserved = mat.reserved;
+    var bits = [];
+    for (var i = 0; i < codewords.length; i++) {
+      for (var b = 7; b >= 0; b--) bits.push((codewords[i] >> b) & 1);
+    }
+    var bitIdx = 0, up = true;
+    for (var col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col--; // skip vertical timing
+      for (var n = 0; n < size; n++) {
+        var row = up ? size - 1 - n : n;
+        for (var k = 0; k < 2; k++) {
+          var c = col - k;
+          if (reserved[row][c]) continue;
+          m[row][c] = bitIdx < bits.length ? bits[bitIdx] : 0;
+          bitIdx++;
+        }
+      }
+      up = !up;
+    }
+  }
+
+  var MASKS = [
+    function (r, c) { return (r + c) % 2 === 0; },
+    function (r) { return r % 2 === 0; },
+    function (r, c) { return c % 3 === 0; },
+    function (r, c) { return (r + c) % 3 === 0; },
+    function (r, c) { return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0; },
+    function (r, c) { return ((r * c) % 2) + ((r * c) % 3) === 0; },
+    function (r, c) { return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0; },
+    function (r, c) { return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0; }
+  ];
+
+  function applyMask(m, reserved, maskFn) {
+    var size = m.length, out = m.map(function (row) { return row.slice(); });
+    for (var r = 0; r < size; r++) {
+      for (var c = 0; c < size; c++) {
+        if (!reserved[r][c] && maskFn(r, c)) out[r][c] ^= 1;
+      }
+    }
+    return out;
+  }
+
+  function formatBits(mask) {
+    var data = (0 << 3) | mask; // ECC level M = 00
+    var rem = data << 10;
+    for (var i = 0; i < 5; i++) {
+      if (rem & (1 << (14 - i))) rem ^= 0x537 << (4 - i);
+    }
+    return ((data << 10) | (rem & 0x3ff)) ^ 0x5412;
+  }
+
+  function placeFormat(m, mask) {
+    var size = m.length, fmt = formatBits(mask);
+    // format string bit 0 is the most significant of the 15 bits
+    function bit(i) { return (fmt >> (14 - i)) & 1; }
+    // top-left
+    for (var i = 0; i < 6; i++) m[8][i] = bit(i);
+    m[8][7] = bit(6);
+    m[8][8] = bit(7);
+    m[7][8] = bit(8);
+    for (var j = 9; j < 15; j++) m[14 - j][8] = bit(j);
+    // bottom-left + top-right
+    for (var k = 0; k < 7; k++) m[size - 1 - k][8] = bit(k);
+    for (var l = 7; l < 15; l++) m[8][size - 15 + l] = bit(l);
+    m[size - 8][8] = 1; // dark module
+  }
+
+  function penalty(m) {
+    var size = m.length, score = 0, r, c, run, i;
+    // rule 1: runs of 5+
+    for (r = 0; r < size; r++) {
+      run = 1;
+      for (c = 1; c < size; c++) {
+        if (m[r][c] === m[r][c - 1]) { run++; }
+        else { if (run >= 5) score += run - 2; run = 1; }
+      }
+      if (run >= 5) score += run - 2;
+    }
+    for (c = 0; c < size; c++) {
+      run = 1;
+      for (r = 1; r < size; r++) {
+        if (m[r][c] === m[r - 1][c]) { run++; }
+        else { if (run >= 5) score += run - 2; run = 1; }
+      }
+      if (run >= 5) score += run - 2;
+    }
+    // rule 2: 2x2 blocks
+    for (r = 0; r < size - 1; r++) {
+      for (c = 0; c < size - 1; c++) {
+        var v = m[r][c];
+        if (v === m[r][c + 1] && v === m[r + 1][c] && v === m[r + 1][c + 1]) score += 3;
+      }
+    }
+    // rule 3: finder-like patterns
+    var pat = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0];
+    var patR = pat.slice().reverse();
+    function scanLine(line) {
+      for (var s = 0; s + 11 <= line.length; s++) {
+        var okA = true, okB = true;
+        for (i = 0; i < 11; i++) {
+          if (line[s + i] !== pat[i]) okA = false;
+          if (line[s + i] !== patR[i]) okB = false;
+        }
+        if (okA || okB) score += 40;
+      }
+    }
+    for (r = 0; r < size; r++) scanLine(m[r]);
+    for (c = 0; c < size; c++) {
+      var col = [];
+      for (r = 0; r < size; r++) col.push(m[r][c]);
+      scanLine(col);
+    }
+    // rule 4: dark ratio
+    var dark = 0;
+    for (r = 0; r < size; r++) for (c = 0; c < size; c++) dark += m[r][c];
+    var pct = (dark * 100) / (size * size);
+    score += Math.floor(Math.abs(pct - 50) / 5) * 10;
+    return score;
+  }
+
+  function encode(text, forcedMask) {
+    var bytes = utf8Bytes(text);
+    var version = pickVersion(bytes.length);
+    var codewords = buildData(bytes, version);
+    var base = makeMatrix(version);
+    placeData(base, codewords, version);
+    var best = null;
+    var masks = (typeof forcedMask === 'number') ? [forcedMask] : [0, 1, 2, 3, 4, 5, 6, 7];
+    for (var mi = 0; mi < masks.length; mi++) {
+      var cand = applyMask(base.m, base.reserved, MASKS[masks[mi]]);
+      placeFormat(cand, masks[mi]);
+      var p = penalty(cand);
+      if (!best || p < best.penalty) best = { matrix: cand, penalty: p, mask: masks[mi] };
+    }
+    return { size: base.size, matrix: best.matrix, mask: best.mask, version: version };
+  }
+
+  function svg(text, opts) {
+    opts = opts || {};
+    var q = encode(text, opts.mask);
+    var quiet = opts.quiet === undefined ? 4 : opts.quiet;
+    var dim = q.size + quiet * 2;
+    var fg = opts.dark || '#0A0D12';
+    var bg = opts.light || '#FFFFFF';
+    var path = '';
+    for (var r = 0; r < q.size; r++) {
+      for (var c = 0; c < q.size; c++) {
+        if (q.matrix[r][c]) path += 'M' + (c + quiet) + ' ' + (r + quiet) + 'h1v1h-1z';
+      }
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + dim + ' ' + dim +
+      '" shape-rendering="crispEdges" width="100%" height="100%">' +
+      '<rect width="' + dim + '" height="' + dim + '" fill="' + bg + '"/>' +
+      '<path d="' + path + '" fill="' + fg + '"/></svg>';
+  }
+
+  global.QR = { encode: encode, svg: svg, _d: { buildData: buildData, pickVersion: pickVersion, utf8Bytes: utf8Bytes } };
+})(window);
+/* Seed data + state for معمل prototype. Deterministic (no randomness at load). */
+(function (g) {
+  'use strict';
+
+  var TODAY = '2026-12-25';
+  var DEMO_START = '2026-12-25T10:00:00';
+
+  function d(s) { return new Date(s); }
+  function iso(dt) { return dt.toISOString(); }
+
+  // ---- org ----
+  var faculties = [
+    { id: 'F-ENG', code: 'ENG', name: 'كلية الهندسة' },
+    { id: 'F-CS', code: 'CS', name: 'كلية الحاسبات والمعلومات' },
+    { id: 'F-SCI', code: 'SCI', name: 'كلية العلوم' }
+  ];
+  var buildings = [
+    { id: 'B-A', code: 'A', name: 'مبنى A — معامل الحاسب', facultyId: 'F-ENG' },
+    { id: 'B-B', code: 'B', name: 'مبنى B — معامل الشبكات', facultyId: 'F-ENG' },
+    { id: 'B-C', code: 'C', name: 'مبنى C — معامل الحاسبات', facultyId: 'F-CS' }
+  ];
+  var labs = [
+    { id: 'LAB01', code: 'LAB01', name: 'معمل الحاسب الآلي 01', facultyId: 'F-ENG', buildingId: 'B-A', floor: 'الدور الأول', capacity: 24, createdAt: '2025-09-01T09:00:00' },
+    { id: 'LAB03', code: 'LAB03', name: 'معمل الحاسب الآلي 03', facultyId: 'F-ENG', buildingId: 'B-A', floor: 'الدور الثاني', capacity: 30, createdAt: '2025-09-01T09:10:00' }
+  ];
+
+  var types = [
+    { code: 'PC', name: 'حاسب مكتبي', en: 'Desktop PC' },
+    { code: 'MON', name: 'شاشة', en: 'Monitor' },
+    { code: 'PRJ', name: 'بروجيكتور', en: 'Projector' },
+    { code: 'PRN', name: 'طابعة', en: 'Printer' },
+    { code: 'NET', name: 'جهاز شبكات', en: 'Network Device' },
+    { code: 'UPS', name: 'مزود طاقة', en: 'UPS' }
+  ];
+
+  var users = [
+    { id: 'U-ADM', name: 'أحمد فتحي', role: 'admin', title: 'مسؤول النظام', initials: 'أف' },
+    { id: 'U-TECH', name: 'محمود السيد', role: 'maintenance', title: 'فني صيانة — Hardware', team: 'Hardware', initials: 'مس' },
+    { id: 'U-TECH2', name: 'كريم عبد الرحيم', role: 'maintenance', title: 'فني شبكات — Network', team: 'Network', initials: 'كع' },
+    { id: 'U-MGT', name: 'د. هالة منصور', role: 'management', title: 'مدير إدارة المعامل', initials: 'هم' },
+    { id: 'U-STU', name: 'يوسف محمد', role: 'student', title: 'طالب — كلية الهندسة', initials: 'يم' },
+    { id: 'U-FAC', name: 'د. عمرو صابر', role: 'faculty', title: 'عضو هيئة تدريس — كلية الهندسة', initials: 'عص' }
+  ];
+
+  function eq(o) {
+    return Object.assign({
+      specs: '', responsible: 'م. سامح رجب', importance: 'normal',
+      status: 'working', audit: 'verified', auditAt: '2026-11-02T11:00:00',
+      lifeYears: 6, replacementCost: Math.round(o.cost * 1.15)
+    }, o);
+  }
+
+  var equipment = [
+    // LAB03 — 12 devices
+    eq({ id: 'QNA-LAB03-PC-001', labId: 'LAB03', type: 'PC', name: 'Dell OptiPlex 7090', brand: 'Dell', model: 'OptiPlex 7090 SFF', serial: 'DLL7090-4471', specs: 'i5-11500 · 16GB · 512GB SSD', purchaseDate: '2021-09-14', cost: 18500, importance: 'critical', status: 'working' }),
+    eq({ id: 'QNA-LAB03-PC-002', labId: 'LAB03', type: 'PC', name: 'Dell OptiPlex 7090', brand: 'Dell', model: 'OptiPlex 7090 SFF', serial: 'DLL7090-4472', specs: 'i5-11500 · 16GB · 512GB SSD', purchaseDate: '2021-09-14', cost: 18500, importance: 'critical', status: 'working' }),
+    eq({ id: 'QNA-LAB03-PC-003', labId: 'LAB03', type: 'PC', name: 'HP ProDesk 400 G7', brand: 'HP', model: 'ProDesk 400 G7 MT', serial: 'HPPD-88214', specs: 'i5-10500 · 8GB · 256GB SSD', purchaseDate: '2020-02-03', cost: 16000, importance: 'critical', status: 'under_maintenance' }),
+    eq({ id: 'QNA-LAB03-PC-004', labId: 'LAB03', type: 'PC', name: 'HP ProDesk 400 G7', brand: 'HP', model: 'ProDesk 400 G7 MT', serial: 'HPPD-88215', specs: 'i5-10500 · 8GB · 256GB SSD', purchaseDate: '2020-02-03', cost: 16000, importance: 'critical', status: 'working' }),
+    eq({ id: 'QNA-LAB03-PC-005', labId: 'LAB03', type: 'PC', name: 'Lenovo ThinkCentre M70q', brand: 'Lenovo', model: 'M70q Tiny', serial: 'LNV-M70-3310', specs: 'i5-10400T · 16GB · 512GB SSD', purchaseDate: '2022-10-11', cost: 19500, importance: 'critical', status: 'working' }),
+    eq({ id: 'QNA-LAB03-PC-006', labId: 'LAB03', type: 'PC', name: 'Dell OptiPlex 3080', brand: 'Dell', model: 'OptiPlex 3080 SFF', serial: 'DLL3080-1102', specs: 'i3-10100 · 8GB · 1TB HDD', purchaseDate: '2019-03-05', cost: 14500, importance: 'critical', status: 'working', replacementCost: 12000, lifeYears: 5 }),
+    eq({ id: 'QNA-LAB03-MON-001', labId: 'LAB03', type: 'MON', name: 'Dell P2419H', brand: 'Dell', model: 'P2419H 24"', serial: 'DLLM-2210', specs: '24" FHD · HDMI/DP', purchaseDate: '2021-09-14', cost: 4200, importance: 'normal', status: 'working' }),
+    eq({ id: 'QNA-LAB03-MON-002', labId: 'LAB03', type: 'MON', name: 'Dell P2419H', brand: 'Dell', model: 'P2419H 24"', serial: 'DLLM-2211', specs: '24" FHD · HDMI/DP', purchaseDate: '2021-09-14', cost: 4200, importance: 'normal', status: 'working' }),
+    eq({ id: 'QNA-LAB03-PRJ-001', labId: 'LAB03', type: 'PRJ', name: 'Epson EB-X51', brand: 'Epson', model: 'EB-X51', serial: 'EPS-X51-7712', specs: '3800 ANSI · XGA', purchaseDate: '2020-09-20', cost: 21000, importance: 'critical', status: 'working' }),
+    eq({ id: 'QNA-LAB03-PRN-001', labId: 'LAB03', type: 'PRN', name: 'HP LaserJet Pro M404dn', brand: 'HP', model: 'M404dn', serial: 'HPLJ-4490', specs: 'Duplex · 38ppm', purchaseDate: '2021-11-02', cost: 12500, importance: 'normal', status: 'working' }),
+    eq({ id: 'QNA-LAB03-NET-001', labId: 'LAB03', type: 'NET', name: 'Cisco Catalyst 2960-X', brand: 'Cisco', model: 'WS-C2960X-24TS', serial: 'CSC-2960-5510', specs: '24-port Gigabit', purchaseDate: '2019-06-18', cost: 34000, importance: 'critical', status: 'out_of_service', replacementCost: 39000 }),
+    eq({ id: 'QNA-LAB03-UPS-001', labId: 'LAB03', type: 'UPS', name: 'APC Smart-UPS 1500VA', brand: 'APC', model: 'SMT1500I', serial: 'APC-1500-2201', specs: '1500VA / 980W', purchaseDate: '2020-01-15', cost: 9800, importance: 'normal', status: 'working' }),
+
+    // LAB01 — 6 devices
+    eq({ id: 'QNA-LAB01-PC-001', labId: 'LAB01', type: 'PC', name: 'Dell OptiPlex 3070', brand: 'Dell', model: 'OptiPlex 3070 MT', serial: 'DLL3070-8890', specs: 'i5-9400 · 8GB · 1TB', purchaseDate: '2019-09-01', cost: 13200, importance: 'critical', status: 'working', replacementCost: 13000, lifeYears: 5 }),
+    eq({ id: 'QNA-LAB01-PC-002', labId: 'LAB01', type: 'PC', name: 'Dell OptiPlex 3070', brand: 'Dell', model: 'OptiPlex 3070 MT', serial: 'DLL3070-8891', specs: 'i5-9400 · 8GB · 1TB', purchaseDate: '2019-09-01', cost: 13200, importance: 'critical', status: 'working' }),
+    eq({ id: 'QNA-LAB01-MON-001', labId: 'LAB01', type: 'MON', name: 'HP P22h G4', brand: 'HP', model: 'P22h G4', serial: 'HPM-2201', specs: '21.5" FHD', purchaseDate: '2020-03-10', cost: 3400, importance: 'normal', status: 'working' }),
+    eq({ id: 'QNA-LAB01-PRJ-001', labId: 'LAB01', type: 'PRJ', name: 'BenQ MS550', brand: 'BenQ', model: 'MS550', serial: 'BNQ-550-1180', specs: '3600 ANSI · SVGA', purchaseDate: '2020-03-10', cost: 17500, importance: 'normal', status: 'working' }),
+    eq({ id: 'QNA-LAB01-PRN-001', labId: 'LAB01', type: 'PRN', name: 'Canon LBP223dw', brand: 'Canon', model: 'LBP223dw', serial: 'CNL-223-4410', specs: 'Duplex · 33ppm', purchaseDate: '2021-02-20', cost: 8900, importance: 'normal', status: 'working' }),
+    eq({ id: 'QNA-LAB01-NET-001', labId: 'LAB01', type: 'NET', name: 'TP-Link JetStream T1600G', brand: 'TP-Link', model: 'T1600G-28TS', serial: 'TPL-1600-3320', specs: '24-port Gigabit', purchaseDate: '2021-02-20', cost: 7600, importance: 'normal', status: 'working' })
+  ];
+
+  // ---- historical maintenance (closed tickets) ----
+  // Each: [equipmentId, month, day, category, cause, cost, responseMin, repairMin, hoursAgoForOpen]
+  var hist = [
+    // PC-006 — repeated power faults, total 5,600 EGP over 7 visits
+    ['QNA-LAB03-PC-006', 2, 11, 'Power', 'تلف في وحدة الإمداد بالطاقة (PSU)', 600, 22, 75],
+    ['QNA-LAB03-PC-006', 3, 27, 'Power', 'كابل الطاقة غير مثبت جيدًا', 700, 15, 55],
+    ['QNA-LAB03-PC-006', 5, 9, 'Power', 'ارتفاع حرارة المعالج وتوقف تلقائي', 750, 31, 120],
+    ['QNA-LAB03-PC-006', 6, 21, 'Power', 'تلف مروحة التبريد', 800, 18, 90],
+    ['QNA-LAB03-PC-006', 8, 3, 'Power', 'استبدال PSU (المرة الثانية)', 900, 26, 140],
+    ['QNA-LAB03-PC-006', 9, 29, 'Power', 'تنظيف ومعالجة مشكلة الحرارة', 850, 12, 60],
+    ['QNA-LAB03-PC-006', 11, 16, 'Power', 'تلف مكثفات اللوحة الأم', 1000, 40, 200],
+    // others
+    ['QNA-LAB03-PC-003', 4, 14, 'Hardware', 'تلف في الهارد ديسك', 1100, 25, 180],
+    ['QNA-LAB03-PC-003', 7, 2, 'Software', 'تعطل نظام التشغيل — إعادة تثبيت', 0, 10, 95],
+    ['QNA-LAB03-PC-003', 10, 8, 'Power', 'تلف في وحدة الإمداد بالطاقة', 850, 33, 150],
+    ['QNA-LAB03-PC-001', 6, 12, 'Software', 'تحديث تعريفات كارت الشاشة', 0, 8, 45],
+    ['QNA-LAB03-PC-001', 10, 22, 'Hardware', 'استبدال كيبورد', 320, 14, 30],
+    ['QNA-LAB03-PC-002', 9, 5, 'Software', 'تعليق متكرر — إعادة تثبيت ويندوز', 0, 21, 110],
+    ['QNA-LAB03-PC-004', 8, 19, 'Hardware', 'تلف في رام DDR4 8GB', 640, 27, 70],
+    ['QNA-LAB03-PC-005', 11, 3, 'Software', 'برامج المعمل لا تعمل بعد تحديث', 0, 9, 40],
+    ['QNA-LAB03-PRJ-001', 5, 17, 'Peripheral', 'استبدال لمبة البروجيكتور', 2400, 45, 160],
+    ['QNA-LAB03-PRJ-001', 9, 12, 'Power', 'مشكلة في مصدر الكهرباء الداخلي', 900, 38, 210],
+    ['QNA-LAB03-PRN-001', 7, 24, 'Hardware', 'انحشار ورق متكرر — استبدال بكرات السحب', 450, 19, 85],
+    ['QNA-LAB03-PRN-001', 11, 27, 'Hardware', 'تلف وحدة التسخين (Fuser)', 1250, 30, 240],
+    ['QNA-LAB03-NET-001', 6, 6, 'Network', 'انقطاع البورت 12 — إعادة تهيئة', 0, 12, 50],
+    ['QNA-LAB03-MON-001', 4, 30, 'Display', 'استبدال كابل HDMI تالف', 180, 7, 20],
+    ['QNA-LAB03-UPS-001', 3, 15, 'Power', 'استبدال بطاريات الـ UPS', 1800, 24, 100],
+    ['QNA-LAB01-PC-001', 8, 27, 'Power', 'تلف وحدة إمداد الطاقة', 750, 20, 130],
+    ['QNA-LAB01-PRJ-001', 10, 30, 'Peripheral', 'تنظيف الفلتر واستبدال اللمبة', 2100, 35, 170]
+  ];
+
+  var tickets = [];
+  var seq = 1;
+  function tid() { return 'TKT-2026-' + String(seq++).padStart(4, '0'); }
+
+  hist.forEach(function (h) {
+    var created = new Date(2026, h[1] - 1, h[2], 9 + (seq % 6), (seq * 7) % 60);
+    var ack = new Date(created.getTime() + h[6] * 60000);
+    var started = new Date(ack.getTime() + Math.round(h[6] * 1.4) * 60000);
+    var completed = new Date(started.getTime() + h[7] * 60000);
+    var closed = new Date(completed.getTime() + 6 * 60000);
+    tickets.push({
+      id: tid(), equipmentId: h[0], reporterId: h[0].indexOf('LAB01') > -1 ? 'U-STU' : 'U-STU',
+      reporterName: 'بلاغ من داخل المعمل', desc: h[4], severity: 'down',
+      category: h[3], categoryConfidence: 88, categoryConfirmed: true,
+      team: h[3] === 'Network' ? 'Network' : (h[3] === 'Software' ? 'Software' : 'Hardware'),
+      priority: { score: 55, level: 'عالي' }, status: 'closed', source: 'qr',
+      technicianId: h[3] === 'Network' ? 'U-TECH2' : 'U-TECH',
+      times: { created: created.toISOString(), notified: created.toISOString(), ack: ack.toISOString(), assigned: ack.toISOString(), started: started.toISOString(), completed: completed.toISOString(), closed: closed.toISOString() },
+      report: { cause: h[4], diagnosis: 'تم الفحص وتحديد السبب', actions: 'إصلاح واستبدال القطعة التالفة', parts: '', cost: h[5], notes: '', finalStatus: 'working' }
+    });
+  });
+
+  // ---- open tickets (live board) ----
+  var nowDemo = d(DEMO_START);
+  var t1 = new Date(nowDemo.getTime() - 190 * 60000); // 06:50
+  tickets.push({
+    id: tid(), equipmentId: 'QNA-LAB03-PC-003', reporterId: 'U-STU', reporterName: 'يوسف محمد',
+    desc: 'الجهاز بيعمل ريستارت لوحده كل شوية والويندوز مش بيكمل تحميل.',
+    severity: 'partial', category: 'Power', categoryConfidence: 74, categoryConfirmed: true, team: 'Hardware',
+    priority: { score: 62, level: 'عالي' }, status: 'in_progress', source: 'qr', technicianId: 'U-TECH',
+    times: { created: t1.toISOString(), notified: t1.toISOString(), ack: new Date(t1.getTime() + 9 * 60000).toISOString(), assigned: new Date(t1.getTime() + 11 * 60000).toISOString(), started: new Date(t1.getTime() + 46 * 60000).toISOString(), completed: null, closed: null },
+    report: null
+  });
+  var t2 = new Date(nowDemo.getTime() - 42 * 60000); // 09:18
+  tickets.push({
+    id: tid(), equipmentId: 'QNA-LAB03-PRJ-001', reporterId: 'U-FAC', reporterName: 'د. عمرو صابر',
+    desc: 'البروجيكتور بيعرض صورة باهتة جدًا وبيطفي بعد نص ساعة تشغيل.',
+    severity: 'partial', category: 'Peripheral', categoryConfidence: 68, categoryConfirmed: false, team: 'Hardware',
+    priority: { score: 48, level: 'متوسط' }, status: 'new', source: 'qr', technicianId: null,
+    times: { created: t2.toISOString(), notified: t2.toISOString(), ack: null, assigned: null, started: null, completed: null, closed: null },
+    report: null
+  });
+
+  // ---- inspections ----
+  var inspItems = equipment.filter(function (e) { return e.labId === 'LAB03'; }).map(function (e, i) {
+    var st = 'pending', date = null, notes = '', needM = false;
+    if (['QNA-LAB03-PC-001', 'QNA-LAB03-PC-002', 'QNA-LAB03-PC-003', 'QNA-LAB03-PC-005', 'QNA-LAB03-MON-001', 'QNA-LAB03-MON-002', 'QNA-LAB03-PRN-001', 'QNA-LAB03-UPS-001'].indexOf(e.id) > -1) {
+      st = 'passed'; date = '2026-11-18T10:20:00';
+    } else if (e.id === 'QNA-LAB03-PC-004') {
+      st = 'failed'; date = '2026-11-18T11:05:00'; notes = 'الجهاز بيسخن بسرعة والمراوح بتعمل صوت عالي'; needM = true;
+    } else if (e.id === 'QNA-LAB03-PRJ-001') {
+      st = 'requires_maintenance'; date = '2026-11-19T09:40:00'; notes = 'الصورة باهتة — يحتاج مراجعة اللمبة'; needM = true;
+    } else if (e.id === 'QNA-LAB03-NET-001') {
+      st = 'failed'; date = '2026-11-19T09:55:00'; notes = 'بورت 12 فاصل تمامًا'; needM = true;
+    }
+    return { equipmentId: e.id, status: st, date: date, inspector: 'محمود السيد', notes: notes, needsMaintenance: needM, actions: needM ? 'أمر شغل صيانة' : 'لا شيء' };
+  });
+
+  var inspections = [{
+    id: 'INS-2026-T1-03', term: 'First Semester Inspection', termAr: 'فحص الترم الأول',
+    year: '2026/2027', labId: 'LAB03', createdAt: '2026-11-15T09:00:00', dueAt: '2026-12-20T00:00:00',
+    items: inspItems
+  }, {
+    id: 'INS-2026-T1-01', term: 'First Semester Inspection', termAr: 'فحص الترم الأول',
+    year: '2026/2027', labId: 'LAB01', createdAt: '2026-11-15T09:05:00', dueAt: '2026-12-20T00:00:00',
+    items: equipment.filter(function (e) { return e.labId === 'LAB01'; }).map(function (e) {
+      return { equipmentId: e.id, status: 'pending', date: null, inspector: '', notes: '', needsMaintenance: false, actions: '' };
+    })
+  }];
+
+  var audit = [
+    { at: '2026-12-25T09:18:00', actor: 'د. عمرو صابر', action: 'بلاغ عطل جديد', target: 'TKT-2026-0026 · QNA-LAB03-PRJ-001' },
+    { at: '2026-12-25T07:31:00', actor: 'محمود السيد', action: 'بدء العمل على البلاغ', target: 'TKT-2026-0025' },
+    { at: '2026-12-25T06:59:00', actor: 'محمود السيد', action: 'استلام البلاغ', target: 'TKT-2026-0025' },
+    { at: '2026-12-24T14:02:00', actor: 'أحمد فتحي', action: 'إضافة جهاز جديد', target: 'QNA-LAB03-UPS-001' },
+    { at: '2026-12-20T11:20:00', actor: 'أحمد فتحي', action: 'إنشاء جدول فحص دوري', target: 'INS-2026-T1-03' }
+  ];
+
+  g.SEED = {
+    TODAY: TODAY, DEMO_START: DEMO_START,
+    faculties: faculties, buildings: buildings, labs: labs, types: types,
+    users: users, equipment: equipment, tickets: tickets, inspections: inspections, audit: audit,
+    nextTicket: seq
+  };
+})(window);
+/* State, clock, formatting, AI classification / prioritisation / repair-vs-replace. */
+(function (g) {
+  'use strict';
+
+  var AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  var AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+  function n2(v) { return String(v).padStart(2, '0'); }
+  function fmtTime(x) {
+    var t = new Date(x), h = t.getHours(), m = t.getMinutes();
+    var ap = h < 12 ? 'ص' : 'م';
+    var hh = h % 12; if (hh === 0) hh = 12;
+    return hh + ':' + n2(m) + ' ' + ap;
+  }
+  function fmtDate(x) { var t = new Date(x); return t.getDate() + ' ' + AR_MONTHS[t.getMonth()] + ' ' + t.getFullYear(); }
+  function fmtDay(x) { var t = new Date(x); return AR_DAYS[t.getDay()] + ' ' + t.getDate() + ' ' + AR_MONTHS[t.getMonth()]; }
+  function fmtDT(x) { return fmtDate(x) + ' · ' + fmtTime(x); }
+  function fmtDur(min) {
+    if (min == null || isNaN(min)) return '—';
+    min = Math.round(min);
+    if (min < 1) return 'أقل من دقيقة';
+    if (min < 60) return min + ' دقيقة';
+    var h = Math.floor(min / 60), m = min % 60;
+    if (h < 24) return h + ' س' + (m ? ' ' + m + ' د' : '');
+    var dd = Math.floor(h / 24);
+    return dd + ' يوم' + (h % 24 ? ' ' + (h % 24) + ' س' : '');
+  }
+  function fmtMoney(v) {
+    if (v == null) return '—';
+    return Number(v).toLocaleString('en-US') + ' ج.م';
+  }
+  function rel(x) {
+    if (!x) return '—';
+    var diff = (ST.clock.now.getTime() - new Date(x).getTime()) / 60000;
+    if (diff < 1) return 'الآن';
+    if (diff < 60) return 'قبل ' + Math.round(diff) + ' دقيقة';
+    if (diff < 1440) return 'قبل ' + fmtDur(diff);
+    return 'قبل ' + Math.round(diff / 1440) + ' يوم';
+  }
+  function minutes(a, b) {
+    if (!a || !b) return null;
+    return (new Date(b).getTime() - new Date(a).getTime()) / 60000;
+  }
+
+  // ---------------- state ----------------
+  var ST = {
+    clock: { mode: 'demo', now: new Date(g.SEED.DEMO_START) },
+    session: { role: null, userId: null },
+    db: null,
+    route: { name: 'login', params: {} },
+    stack: [],
+    guide: { open: false, step: 0, seen: false },
+    filter: { q: '', lab: 'all', type: 'all', status: 'all', tab: 'all' }
+  };
+  g.ST = ST;
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  ST.reset = function (keepSession) {
+    var s = g.SEED;
+    ST.db = {
+      faculties: clone(s.faculties), buildings: clone(s.buildings), labs: clone(s.labs),
+      types: clone(s.types), users: clone(s.users), equipment: clone(s.equipment),
+      tickets: clone(s.tickets), inspections: clone(s.inspections), audit: clone(s.audit),
+      nextTicket: s.nextTicket,
+      settings: { prefix: 'QNA', clockMode: 'demo', codePattern: '{UNI}-{LAB}-{TYPE}-{SEQ}' }
+    };
+    ST.clock.now = new Date(g.SEED.DEMO_START);
+    ST.clock.mode = 'demo';
+    if (!keepSession) { ST.session = { role: null, userId: null }; ST.route = { name: 'login', params: {} }; ST.stack = []; }
+    persist();
+  };
+  ST.reset(false);
+
+  var LS_KEY = 'mamal-proto-v1';
+  function persist() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ db: ST.db, session: ST.session, clock: ST.clock.now.toISOString(), mode: ST.clock.mode })); } catch (e) {}
+  }
+  ST.persist = persist;
+  ST.restore = function () {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (!raw) return false;
+      var o = JSON.parse(raw);
+      if (!o || !o.db) return false;
+      ST.db = o.db; ST.session = o.session || ST.session;
+      ST.clock.now = new Date(o.clock || g.SEED.DEMO_START); ST.clock.mode = o.mode || 'demo';
+      return true;
+    } catch (e) { return false; }
+  };
+
+  // ---------------- clock ----------------
+  ST.now = function () { return ST.clock.mode === 'real' ? new Date() : ST.clock.now; };
+  ST.nowISO = function () { return ST.now().toISOString(); };
+  ST.advance = function (mins) {
+    if (ST.clock.mode === 'demo') { ST.clock.now = new Date(ST.clock.now.getTime() + mins * 60000); }
+  };
+  ST.clockLabel = function () { return fmtTime(ST.now()) + (ST.clock.mode === 'demo' ? '' : ''); };
+
+  // ---------------- lookups ----------------
+  ST.user = function () { return ST.db.users.filter(function (u) { return u.id === ST.session.userId; })[0] || null; };
+  ST.eq = function (id) { return ST.db.equipment.filter(function (e) { return e.id === id; })[0] || null; };
+  ST.lab = function (id) { return ST.db.labs.filter(function (l) { return l.id === id; })[0] || null; };
+  ST.ticket = function (id) { return ST.db.tickets.filter(function (t) { return t.id === id; })[0] || null; };
+  ST.techs = function () { return ST.db.users.filter(function (u) { return u.role === 'maintenance'; }); };
+  ST.userName = function (id) { var u = ST.db.users.filter(function (x) { return x.id === id; })[0]; return u ? u.name : '—'; };
+  ST.typeName = function (code) { var t = ST.db.types.filter(function (x) { return x.code === code; })[0]; return t ? t.name : code; };
+  ST.facultyName = function (id) { var f = ST.db.faculties.filter(function (x) { return x.id === id; })[0]; return f ? f.name : '—'; };
+  ST.buildingName = function (id) { var b = ST.db.buildings.filter(function (x) { return x.id === id; })[0]; return b ? b.name : '—'; };
+
+  ST.statusAr = { working: 'يعمل', under_maintenance: 'تحت الصيانة', out_of_service: 'خارج الخدمة', missing: 'مفقود', retired: 'مستبعد' };
+  ST.statusPill = { working: 'ok', under_maintenance: 'warn', out_of_service: 'bad', missing: 'bad', retired: 'mute' };
+  ST.ticketStatusAr = {
+    new: 'بلاغ جديد', acknowledged: 'تم الاستلام', assigned: 'مُسند لفني', in_progress: 'جارٍ الإصلاح',
+    completed: 'تم الإصلاح', closed: 'مغلق'
+  };
+  ST.ticketStatusPill = { new: 'bad', acknowledged: 'warn', assigned: 'blue', in_progress: 'blue', completed: 'ok', closed: 'mute' };
+  ST.prioPill = { 'حرج': 'bad', 'عالي': 'warn', 'متوسط': 'blue', 'منخفض': 'mute' };
+
+  ST.ticketDurations = function (t) {
+    var x = t.times || {};
+    return {
+      response: minutes(x.created, x.ack),
+      waiting: minutes(x.ack, x.started),
+      repair: minutes(x.started, x.completed),
+      total: minutes(x.created, x.completed),
+      age: minutes(x.created, ST.nowISO())
+    };
+  };
+
+  ST.openTickets = function () {
+    return ST.db.tickets.filter(function (t) { return ['new', 'acknowledged', 'assigned', 'in_progress'].indexOf(t.status) > -1; });
+  };
+  ST.eqTickets = function (id) {
+    return ST.db.tickets.filter(function (t) { return t.equipmentId === id; })
+      .sort(function (a, b) { return new Date(b.times.created) - new Date(a.times.created); });
+  };
+  ST.eqCost = function (id) {
+    return ST.db.tickets.filter(function (t) { return t.equipmentId === id && t.report; })
+      .reduce(function (s, t) { return s + (t.report.cost || 0); }, 0);
+  };
+
+  ST.log = function (action, target) {
+    ST.db.audit.unshift({ at: ST.nowISO(), actor: ST.user() ? ST.user().name : 'النظام', action: action, target: target });
+    if (ST.db.audit.length > 120) ST.db.audit.pop();
+  };
+
+  // ---------------- AI: fault classification ----------------
+  var RULES = [
+    { cat: 'Power', ar: 'كهرباء / تغذية — Power', team: 'Hardware', w: [
+      ['بيفصل', 5], ['يفصل', 4], ['فصل', 2], ['مش بيشتغل', 5], ['مش شغال', 4], ['مفيش كهرباء', 5], ['بيطفي', 5], ['يطفي', 4],
+      ['بينور', 2], ['كهرب', 3], ['ريستارت', 3], ['بيعيد التشغيل', 4], ['بيسخن', 3], ['حرارة', 3], ['بطارية', 3], ['power', 4], ['shutdown', 4], ['battery', 3], ['ups', 3], ['باور', 4]
+    ] },
+    { cat: 'Hardware', ar: 'عَتَاد — Hardware', team: 'Hardware', w: [
+      ['هارد', 4], ['هارد ديسك', 5], ['رام', 4], ['ذاكرة', 2], ['كيبورد', 4], ['ماوس', 4], ['لوحة', 2], ['مروحة', 4], ['صوت عالي', 2],
+      ['بطيء', 2], ['بيعلق', 3], ['بيوقف', 2], ['hard', 3], ['ram', 4], ['disk', 3], ['keyboard', 3], ['fan', 3]
+    ] },
+    { cat: 'Network', ar: 'شبكة — Network', team: 'Network', w: [
+      ['نت', 4], ['شبكة', 4], ['انترنت', 5], ['إنترنت', 5], ['واي فاي', 4], ['wifi', 4], ['اتصال', 3], ['بيفصل النت', 5], ['network', 4], ['lan', 3], ['بورت', 3]
+    ] },
+    { cat: 'Software', ar: 'برمجيات — Software', team: 'Software', w: [
+      ['ويندوز', 4], ['نظام', 2], ['برنامج', 3], ['تحديث', 2], ['فايرس', 4], ['فيروس', 4], ['تثبيت', 3], ['شاشة زرقاء', 3], ['windows', 4], ['software', 3], ['برامج', 3], ['تعريف', 3], ['driver', 3]
+    ] },
+    { cat: 'Peripheral', ar: 'أطراف — Peripheral', team: 'Hardware', w: [
+      ['طابعة', 4], ['بروجيكتور', 5], ['بروجكتور', 5], ['عرض', 2], ['لمبة', 4], ['ورق', 3], ['حبر', 4], ['تونر', 4], ['printer', 4], ['projector', 5]
+    ] },
+    { cat: 'Display', ar: 'شاشة — Display', team: 'Hardware', w: [
+      ['شاشة', 4], ['الشاشة سوداء', 5], ['باهت', 3], ['وميض', 3], ['display', 3], ['monitor', 3], ['hdmi', 3]
+    ] }
+  ];
+
+  ST.classify = function (text) {
+    var s = (text || '').toLowerCase();
+    var scores = {};
+    RULES.forEach(function (r) {
+      var sc = 0, hits = [];
+      r.w.forEach(function (pair) {
+        if (s.indexOf(pair[0].toLowerCase()) > -1) { sc += pair[1]; hits.push(pair[0]); }
+      });
+      if (sc > 0) scores[r.cat] = { score: sc, rule: r, hits: hits };
+    });
+    var keys = Object.keys(scores).sort(function (a, b) { return scores[b].score - scores[a].score; });
+    var best = keys[0] ? scores[keys[0]] : null;
+    if (!best) return { category: 'Hardware', ar: 'عَتَاد — Hardware', team: 'Hardware', confidence: 41, hits: [], note: 'لم تُطابق كلمات مفتاحية واضحة — تصنيف مبدئي' };
+    var total = keys.reduce(function (a, k) { return a + scores[k].score; }, 0);
+    var conf = Math.min(94, Math.round(48 + (best.score / total) * 46));
+    return { category: best.rule.cat, ar: best.rule.ar, team: best.rule.team, confidence: conf, hits: best.hits, note: '' };
+  };
+
+  // ---------------- AI: prioritisation ----------------
+  ST.priority = function (t) {
+    var e = ST.eq(t.equipmentId) || {};
+    var factors = [];
+    var score = 0;
+    var sev = t.severity === 'down' ? 30 : 15;
+    score += sev;
+    factors.push({ l: 'شدة العطل', v: t.severity === 'down' ? 'متوقف تمامًا' : 'يعمل جزئيًا', p: sev });
+
+    var aff = e.importance === 'critical' ? 18 : 10;
+    score += aff;
+    factors.push({ l: 'أهمية الجهاز', v: e.importance === 'critical' ? 'حرج — داخل جدول المحاضرات' : 'عادي', p: aff });
+
+    var fails = ST.eqTickets(t.equipmentId).filter(function (x) { return x.id !== t.id; }).length;
+    var rep = fails >= 5 ? 18 : fails >= 3 ? 12 : fails >= 1 ? 6 : 0;
+    score += rep;
+    factors.push({ l: 'أعطال سابقة', v: fails + ' بلاغ سابق', p: rep });
+
+    var d = ST.ticketDurations(t);
+    var wait = d.age || 0;
+    var w = wait > 240 ? 14 : wait > 60 ? 9 : wait > 20 ? 4 : 0;
+    score += w;
+    factors.push({ l: 'زمن الانتظار', v: fmtDur(wait), p: w });
+
+    var usersN = e.type === 'PC' || e.type === 'PRJ' ? 'المعمل كله (حتى 30 طالب)' : 'مستخدم أو اتنين';
+    var un = (e.type === 'PC' || e.type === 'PRJ' || e.type === 'NET') ? 12 : 5;
+    score += un;
+    factors.push({ l: 'عدد المتأثرين', v: usersN, p: un });
+
+    score = Math.min(100, score);
+    var level = score >= 72 ? 'حرج' : score >= 52 ? 'عالي' : score >= 34 ? 'متوسط' : 'منخفض';
+    return { score: score, level: level, factors: factors };
+  };
+
+  // ---------------- decision support: repair vs replace ----------------
+  ST.rvr = function (id) {
+    var e = ST.eq(id);
+    if (!e) return null;
+    var tk = ST.eqTickets(id);
+    var closed = tk.filter(function (t) { return t.report; });
+    var cost = closed.reduce(function (s, t) { return s + (t.report.cost || 0); }, 0);
+    var count = closed.length;
+    var repl = e.replacementCost || Math.round(e.cost * 1.15);
+    var age = (new Date(ST.nowISO()) - new Date(e.purchaseDate)) / (365.25 * 24 * 3600 * 1000);
+    var life = e.lifeYears || 6;
+    var downtime = closed.reduce(function (s, t) { return s + (ST.ticketDurations(t).total || 0); }, 0) / 60;
+    var ratio = cost / repl;
+
+    var f = [];
+    var score = 0;
+    var cRatio = Math.min(34, Math.round(ratio * 60));
+    score += cRatio;
+    f.push({ l: 'تكلفة الصيانة مقابل سعر البديل', v: fmtMoney(cost) + ' / ' + fmtMoney(repl) + ' (' + Math.round(ratio * 100) + '%)', p: cRatio, max: 34 });
+
+    var cCount = count >= 8 ? 26 : count >= 6 ? 21 : count >= 4 ? 15 : count >= 2 ? 7 : 0;
+    score += cCount;
+    f.push({ l: 'عدد الأعطال', v: count + ' عطل مسجّل', p: cCount, max: 26 });
+
+    var cAge = Math.min(22, Math.round((age / life) * 22));
+    score += cAge;
+    f.push({ l: 'العمر مقابل العمر الافتراضي', v: age.toFixed(1) + ' سنة / ' + life + ' سنة', p: cAge, max: 22 });
+
+    var cDown = Math.min(18, Math.round(downtime / 4));
+    score += cDown;
+    f.push({ l: 'إجمالي وقت التوقف', v: fmtDur(downtime * 60), p: cDown, max: 18 });
+
+    var lastCost = closed.length ? closed[0].report.cost : 0;
+    var cLast = repl ? Math.min(12, Math.round((lastCost / repl) * 24)) : 0;
+    score += cLast;
+    f.push({ l: 'تكلفة آخر إصلاح', v: fmtMoney(lastCost), p: cLast, max: 12 });
+
+    score = Math.min(100, score);
+    var verdict = score >= 62 ? 'replace' : score >= 42 ? 'review' : 'repair';
+    var verdictAr = verdict === 'replace' ? 'استبدال' : verdict === 'review' ? 'مراجعة — استبدال محتمل' : 'استمرار الصيانة';
+    // break-even: months until cumulative maintenance exceeds replacement cost
+    var perYear = count ? (cost / Math.max(0.4, Math.min(1, count / 6))) : 0;
+    var monthsToBE = perYear > 0 ? Math.max(0, Math.round(((repl - cost) / perYear) * 12)) : null;
+
+    return {
+      score: score, verdict: verdict, verdictAr: verdictAr, factors: f,
+      cost: cost, count: count, repl: repl, age: age, downtime: downtime,
+      monthsToBE: monthsToBE, ratio: ratio
+    };
+  };
+
+  // ---------------- mutations ----------------
+  ST.nextTicketId = function () {
+    var id = 'TKT-2026-' + String(ST.db.nextTicket).padStart(4, '0');
+    ST.db.nextTicket++;
+    return id;
+  };
+
+  ST.reportFault = function (equipmentId, reporterId, desc, severity) {
+    var e = ST.eq(equipmentId);
+    var cls = ST.classify(desc);
+    var nowIso = ST.nowISO();
+    var t = {
+      id: ST.nextTicketId(), equipmentId: equipmentId, reporterId: reporterId,
+      reporterName: ST.userName(reporterId), desc: desc, severity: severity,
+      category: cls.category, categoryConfidence: cls.confidence, categoryConfirmed: false,
+      team: cls.team, status: 'new', source: 'qr', technicianId: null,
+      times: { created: nowIso, notified: nowIso, ack: null, assigned: null, started: null, completed: null, closed: null },
+      report: null
+    };
+    t.priority = ST.priority(t);
+    ST.db.tickets.unshift(t);
+    ST.log('بلاغ عطل جديد (QR)', t.id + ' · ' + equipmentId);
+    persist();
+    return t;
+  };
+
+  ST.ackTicket = function (id, techId) {
+    var t = ST.ticket(id); if (!t) return;
+    ST.advance(5);  // demo clock: notification reaches the maintenance team
+    var nowIso = ST.nowISO();
+    t.times.ack = nowIso;
+    t.times.assigned = nowIso;
+    t.technicianId = techId;
+    t.status = 'in_progress';
+    ST.advance(25); // demo clock: technician reaches the lab and starts work
+    t.times.started = ST.nowISO();
+    t.priority = ST.priority(t);
+    ST.log('استلام البلاغ وبدء العمل', t.id);
+    persist();
+  };
+
+  ST.startWork = function (id) {
+    var t = ST.ticket(id); if (!t) return;
+    t.times.started = ST.nowISO(); t.status = 'in_progress';
+    ST.log('بدء العمل', t.id); persist();
+  };
+
+  ST.completeTicket = function (id, rep, advanceMin) {
+    var t = ST.ticket(id); if (!t) return;
+    ST.advance(advanceMin == null ? 60 : advanceMin);
+    t.times.completed = ST.nowISO();
+    t.report = rep;
+    t.status = 'completed';
+    var e = ST.eq(t.equipmentId);
+    if (e && rep.finalStatus) e.status = rep.finalStatus;
+    ST.log('تقرير صيانة وإكمال الإصلاح', t.id);
+    persist();
+  };
+
+  ST.closeTicket = function (id) {
+    var t = ST.ticket(id); if (!t) return;
+    ST.advance(2);
+    t.times.closed = ST.nowISO();
+    t.status = 'closed';
+    ST.log('إغلاق البلاغ', t.id); persist();
+  };
+
+  ST.confirmCategory = function (id, cat, team) {
+    var t = ST.ticket(id); if (!t) return;
+    t.category = cat; t.team = team; t.categoryConfirmed = true;
+    ST.log('تأكيد تصنيف العطل بعد الفحص', t.id); persist();
+  };
+
+  ST.addLab = function (data) {
+    var id = data.code;
+    ST.db.labs.push({ id: id, code: data.code, name: data.name, facultyId: data.facultyId, buildingId: data.buildingId, floor: data.floor, capacity: Number(data.capacity) || 0, createdAt: ST.nowISO() });
+    ST.log('إضافة معمل جديد', data.code + ' — ' + data.name);
+    persist();
+    return id;
+  };
+
+  ST.addEquipment = function (data) {
+    var lab = ST.lab(data.labId);
+    var prefix = ST.db.settings.prefix;
+    var seq = ST.db.equipment.filter(function (e) { return e.labId === data.labId && e.type === data.type; }).length + 1;
+    var id = prefix + '-' + lab.code + '-' + data.type + '-' + String(seq).padStart(3, '0');
+    while (ST.eq(id)) { seq++; id = prefix + '-' + lab.code + '-' + data.type + '-' + String(seq).padStart(3, '0'); }
+    var e = {
+      id: id, labId: data.labId, type: data.type, name: data.name, brand: data.brand || '—',
+      model: data.model || '—', serial: data.serial || ('SN-' + Date.now().toString().slice(-6)),
+      specs: data.specs || '', purchaseDate: data.purchaseDate || g.SEED.TODAY,
+      cost: Number(data.cost) || 0, importance: data.importance || 'normal',
+      status: 'working', audit: 'unverified', auditAt: null, responsible: data.responsible || 'م. سامح رجب',
+      replacementCost: data.replacementCost ? Number(data.replacementCost) : Math.round((Number(data.cost) || 0) * 1.15),
+      lifeYears: 6
+    };
+    ST.db.equipment.push(e);
+    ST.log('إضافة جهاز جديد + توليد QR', id);
+    // add to open inspections of that lab
+    ST.db.inspections.forEach(function (ins) {
+      if (ins.labId === data.labId && !ins.items.some(function (i) { return i.equipmentId === id; })) {
+        ins.items.push({ equipmentId: id, status: 'pending', date: null, inspector: '', notes: '', needsMaintenance: false, actions: '' });
+      }
+    });
+    persist();
+    return e;
+  };
+
+  ST.moveEquipment = function (id, labId) {
+    var e = ST.eq(id); if (!e) return;
+    e.labId = labId; ST.log('نقل جهاز بين المعامل', id + ' → ' + labId); persist();
+  };
+
+  ST.auditSet = function (id, state) {
+    var e = ST.eq(id); if (!e) return;
+    e.audit = state; e.auditAt = ST.nowISO();
+    if (state === 'missing') e.status = 'missing';
+    ST.log('جرد فعلي: ' + (state === 'verified' ? 'مطابق' : state === 'missing' ? 'مفقود' : 'غير متحقق'), id);
+    persist();
+  };
+
+  ST.saveInspectionItem = function (inspId, equipmentId, data) {
+    var ins = ST.db.inspections.filter(function (i) { return i.id === inspId; })[0]; if (!ins) return;
+    var it = ins.items.filter(function (i) { return i.equipmentId === equipmentId; })[0]; if (!it) return;
+    it.status = data.status; it.date = ST.nowISO(); it.inspector = ST.userName(ST.session.userId);
+    it.notes = data.notes; it.needsMaintenance = data.needsMaintenance;
+    it.actions = data.needsMaintenance ? 'أمر شغل صيانة' : 'لا شيء';
+    if (data.status === 'failed' || data.status === 'requires_maintenance') {
+      var e = ST.eq(equipmentId); if (e && e.status === 'working') e.status = 'under_maintenance';
+    }
+    ST.log('تسجيل فحص دوري — ' + (data.status === 'passed' ? 'اجتاز' : data.status === 'failed' ? 'لم يجتز' : 'يحتاج صيانة'), equipmentId);
+    persist();
+  };
+
+  ST.createInspection = function (labId, term, termAr, year, dueAt) {
+    var ins = {
+      id: 'INS-' + Date.now().toString().slice(-6), term: term, termAr: termAr, year: year, labId: labId,
+      createdAt: ST.nowISO(), dueAt: dueAt,
+      items: ST.db.equipment.filter(function (e) { return e.labId === labId; })
+        .map(function (e) { return { equipmentId: e.id, status: 'pending', date: null, inspector: '', notes: '', needsMaintenance: false, actions: '' }; })
+    };
+    ST.db.inspections.unshift(ins);
+    ST.log('إنشاء جدول فحص دوري', ins.id + ' · ' + labId);
+    persist();
+    return ins;
+  };
+
+  // ---------------- aggregates ----------------
+  ST.stats = function () {
+    var eqs = ST.db.equipment;
+    var byStatus = { working: 0, under_maintenance: 0, out_of_service: 0, missing: 0, retired: 0 };
+    eqs.forEach(function (e) { byStatus[e.status] = (byStatus[e.status] || 0) + 1; });
+    var open = ST.openTickets();
+    var closed = ST.db.tickets.filter(function (t) { return t.report; });
+    var cost = closed.reduce(function (s, t) { return s + (t.report.cost || 0); }, 0);
+    var resp = closed.map(function (t) { return ST.ticketDurations(t).response; }).filter(function (x) { return x != null; });
+    var rep = closed.map(function (t) { return ST.ticketDurations(t).repair; }).filter(function (x) { return x != null; });
+    var avg = function (a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; };
+    var cats = {};
+    ST.db.tickets.forEach(function (t) { cats[t.category] = (cats[t.category] || 0) + 1; });
+    var byType = {};
+    eqs.forEach(function (e) { byType[e.type] = (byType[e.type] || 0) + 1; });
+    var fails = {};
+    ST.db.tickets.forEach(function (t) { fails[t.equipmentId] = (fails[t.equipmentId] || 0) + 1; });
+    var inspected = 0, total = 0;
+    ST.db.inspections.forEach(function (i) { i.items.forEach(function (it) { total++; if (it.status !== 'pending' && it.status !== 'in_progress') inspected++; }); });
+    return {
+      totalEq: eqs.length, byStatus: byStatus, open: open.length, closedCount: closed.length,
+      cost: cost, avgResponse: avg(resp), avgRepair: avg(rep), cats: cats, byType: byType, fails: fails,
+      inspected: inspected, inspTotal: total,
+      missing: eqs.filter(function (e) { return e.status === 'missing' || e.audit === 'unverified'; }).length
+    };
+  };
+
+  // ---------------- formatting exports ----------------
+  ST.fmt = { time: fmtTime, date: fmtDate, day: fmtDay, dt: fmtDT, dur: fmtDur, money: fmtMoney, rel: rel, minutes: minutes };
+})(window);
+/* Shared UI helpers, icons, small components. */
+(function (g) {
+  'use strict';
+
+  var ICONS = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
+    box: '<path d="M3 7.5 12 3l9 4.5v9L12 21 3 16.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
+    qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/>',
+    wrench: '<path d="M14.5 6.5a4 4 0 0 0 5 5L21 10l-7 7-3-3 7-7z"/><path d="M11 11 4 18l2 2 7-7"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.2 2.7-5 6-5s6 1.8 6 5"/><path d="M17 5.5a3 3 0 0 1 0 5.6M18 20c0-2.4-.7-4-2-5"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    chev: '<path d="m15 6-6 6 6 6"/>',
+    chevL: '<path d="m9 6 6 6-6 6"/>',
+    check: '<path d="m4 12.5 5 5L20 6.5"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.5l4 2"/>',
+    alert: '<path d="M12 3 2 20h20L12 3z"/><path d="M12 9v5M12 17.2v.1"/>',
+    pc: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    mon: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    prj: '<rect x="2" y="7" width="14" height="10" rx="2"/><path d="M16 11l6-3v8l-6-3z"/>',
+    prn: '<path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="7" rx="2"/><path d="M7 16h10v5H7z"/>',
+    net: '<rect x="2" y="14" width="20" height="6" rx="2"/><path d="M6 17h.01M10 17h.01M12 14V9M8 9h8V5H8z"/>',
+    ups: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M12 9v4l2.5 1.5"/><path d="M8 3h8"/>',
+    logout: '<path d="M15 12H3M7 8l-4 4 4 4"/><path d="M11 4h8v16h-8"/>',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/>',
+    arrow: '<path d="M20 12H4M10 6l-6 6 6 6"/>',
+    file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+    bell: '<path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/>',
+    play: '<path d="M7 4l12 8-12 8z"/>'
+  };
+  function icon(n, cls) {
+    return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[n] || '') + '</svg>';
+  }
+  function typeIcon(t) {
+    var m = { PC: 'pc', MON: 'mon', PRJ: 'prj', PRN: 'prn', NET: 'net', UPS: 'ups' };
+    return icon(m[t] || 'box');
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function pill(text, kind, dot) {
+    return '<span class="pill ' + (kind || '') + '">' + (dot ? '<span class="d"></span>' : '') + esc(text) + '</span>';
+  }
+  function kpi(label, value, sub, kind) {
+    return '<div class="kpi ' + (kind || '') + '"><div class="k">' + esc(label) + '</div><div class="v">' + value + '</div>' +
+      (sub ? '<div class="s">' + esc(sub) + '</div>' : '') + '</div>';
+  }
+  function card(title, body, extra, cls) {
+    return '<div class="card ' + (cls || '') + '">' + (title ? '<div class="card-h"><h3>' + title + '</h3>' + (extra ? '<div class="sp">' + extra + '</div>' : '') + '</div>' : '') + body + '</div>';
+  }
+  function statusPill(e) {
+    var st = g.ST.statusAr[e.status] || e.status;
+    return pill(st, g.ST.statusPill[e.status] || 'mute', true);
+  }
+  function deviceCard(e) {
+    var lab = g.ST.lab(e.labId);
+    var openT = g.ST.eqTickets(e.id).filter(function (t) { return ['new', 'acknowledged', 'assigned', 'in_progress'].indexOf(t.status) > -1; }).length;
+    return '<button class="dev" data-act="open-device" data-id="' + e.id + '">' +
+      '<div style="display:flex;align-items:flex-start;gap:9px">' +
+      '<div style="color:var(--dim)">' + typeIcon(e.type) + '</div>' +
+      '<div style="min-width:0;flex:1">' +
+      '<div class="code">' + esc(e.id) + '</div>' +
+      '<div class="nm">' + esc(e.name) + '</div>' +
+      '<div class="meta">' + esc(g.ST.typeName(e.type)) + ' · ' + esc(lab ? lab.name : '') + '</div>' +
+      '</div><div style="text-align:end;display:flex;flex-direction:column;gap:5px;align-items:flex-end">' +
+      statusPill(e) + (openT ? pill(openT + ' بلاغ مفتوح', 'warn') : '') +
+      '</div></div></button>';
+  }
+  function ticketRow(t, opts) {
+    opts = opts || {};
+    var e = g.ST.eq(t.equipmentId) || {};
+    var d = g.ST.ticketDurations(t);
+    return '<button class="row tap" data-act="open-ticket" data-id="' + t.id + '" style="width:100%;text-align:start">' +
+      '<div class="ic">' + typeIcon(e.type) + '</div>' +
+      '<div class="t"><b>' + esc(e.name || t.equipmentId) + '</b>' +
+      '<span class="mono" style="font-size:10px">' + esc(t.id) + '</span>' +
+      '<span>' + esc(t.desc).slice(0, 52) + (t.desc.length > 52 ? '…' : '') + '</span>' +
+      '<div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap">' +
+      pill(g.ST.ticketStatusAr[t.status], g.ST.ticketStatusPill[t.status], true) +
+      pill('أولوية: ' + t.priority.level, g.ST.prioPill[t.priority.level]) +
+      pill(relOrAge(t), 'mute') + '</div></div>' +
+      '<div class="end">' + (opts.showTime !== false ? '<div class="mono" style="font-size:11px;color:var(--dim2)">' + g.ST.fmt.time(t.times.created) + '</div>' : '') +
+      (t.status === 'closed' || t.status === 'completed' ? '<div style="font-size:10.5px;color:var(--dim2)">' + g.ST.fmt.dur(d.repair) + '</div>' : '') +
+      '</div></button>';
+  }
+  function relOrAge(t) {
+    if (t.times.closed) return g.ST.fmt.dur(g.ST.ticketDurations(t).total) + ' للإغلاق';
+    return 'منذ ' + g.ST.fmt.dur(g.ST.ticketDurations(t).age);
+  }
+  function qrBox(text, size, cap) {
+    return '<div class="qr-wrap" style="width:' + size + 'px;height:' + size + 'px">' + g.QR.svg(text, { quiet: 2 }) + '</div>' +
+      (cap ? '<div class="qr-cap">' + cap + '</div>' : '');
+  }
+  function hbars(items, maxOverride) {
+    var max = maxOverride || Math.max.apply(null, items.map(function (i) { return i.v; }).concat([1]));
+    return items.map(function (i) {
+      return '<div class="hbar"><div class="lab">' + esc(i.l) + '</div><div class="track"><i style="width:' + Math.max(3, (i.v / max) * 100) + '%"></i></div><div class="val">' + i.v + '</div></div>';
+    }).join('');
+  }
+  function stackedBar(parts) {
+    var total = parts.reduce(function (s, p) { return s + p.v; }, 0) || 1;
+    return '<div style="display:flex;height:10px;border-radius:99px;overflow:hidden;background:#141C27">' +
+      parts.map(function (p) {
+        return '<div style="width:' + (p.v / total * 100) + '%;background:' + p.c + '"></div>';
+      }).join('') + '</div>' +
+      '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:9px">' + parts.map(function (p) {
+        return '<div style="font-size:11px;color:var(--dim);display:flex;align-items:center;gap:5px"><span style="width:7px;height:7px;border-radius:2px;background:' + p.c + ';display:inline-block"></span>' + esc(p.l) + ' <b style="color:var(--txt)">' + p.v + '</b></div>';
+      }).join('') + '</div>';
+  }
+  function empty(text) { return '<div class="empty">' + esc(text) + '</div>'; }
+  function seg(items, active, act) {
+    return '<div class="seg">' + items.map(function (i) {
+      return '<button class="' + (i.k === active ? 'on' : '') + '" data-act="' + act + '" data-k="' + i.k + '">' + esc(i.t) + '</button>';
+    }).join('') + '</div>';
+  }
+
+  g.UI = {
+    icon: icon, typeIcon: typeIcon, esc: esc, pill: pill, kpi: kpi, card: card,
+    statusPill: statusPill, deviceCard: deviceCard, ticketRow: ticketRow, qrBox: qrBox,
+    hbars: hbars, stackedBar: stackedBar, empty: empty, seg: seg
+  };
+})(window);
+/* Views: login, admin area, inventory, device detail. */
+(function (g) {
+  'use strict';
+  var U = g.UI, S = g.ST, F = function () { return g.ST.fmt; };
+
+  function login() {
+    var roles = [
+      { role: 'admin', uid: 'U-ADM', ic: 'settings', t: 'مسؤول النظام', s: 'System Admin — مستخدمون، معامل، تكويد، إعدادات' },
+      { role: 'maintenance', uid: 'U-TECH', ic: 'wrench', t: 'فريق الصيانة', s: 'Maintenance Team — بلاغات، فحص دوري، تقارير' },
+      { role: 'management', uid: 'U-MGT', ic: 'chart', t: 'إدارة الجامعة', s: 'University Management — إحصائيات وقرارات' },
+      { role: 'student', uid: 'U-STU', ic: 'qr', t: 'طالب / عضو هيئة تدريس', s: 'User Portal — مسح QR والإبلاغ عن عطل' }
+    ];
+    return '<div class="login fade-in">' +
+      '<div class="hero"><div class="mk">' + U.icon('box') + '</div>' +
+      '<h1>معمل</h1><div class="sub">منصة إدارة وصيانة أجهزة معامل الجامعة<br>Equipment Management &amp; Maintenance</div></div>' +
+      '<div class="eyebrow" style="margin-bottom:8px">اختر الدور للدخول</div>' +
+      '<div class="roles">' + roles.map(function (r) {
+        return '<button class="role" data-act="login" data-uid="' + r.uid + '" data-role="' + r.role + '">' +
+          '<div class="ic">' + U.icon(r.ic) + '</div><div><b>' + r.t + '</b><span>' + r.s + '</span></div>' +
+          '<div class="ar">' + U.icon('chevL') + '</div></button>';
+      }).join('') + '</div>' +
+      '<div class="note" style="margin-top:18px;text-align:center">بروتوتايب تجريبي — بيانات ديمو لمعمل واحد.<br>الدخول بالأدوار بدون كلمة مرور لتسهيل العرض.</div>' +
+      '</div>';
+  }
+
+  function adminHome() {
+    var st = S.stats();
+    var labs = S.db.labs;
+    var open = S.openTickets();
+    return '<div class="page-h"><div><h1>لوحة مسؤول النظام</h1><p>إدارة المعامل والأجهزة والمستخدمين</p></div>' +
+      '<div class="sp"><button class="btn p sm" data-act="go" data-to="add-lab">' + U.icon('plus') + ' معمل جديد</button></div></div>' +
+      '<div class="grid4">' +
+      U.kpi('إجمالي الأجهزة', st.totalEq, st.byStatus.working + ' يعمل') +
+      U.kpi('المعامل', labs.length, 'معامل مسجّلة') +
+      U.kpi('بلاغات مفتوحة', st.open, open.filter(function (t) { return t.status === 'new'; }).length + ' لم تُستلم', st.open ? 'warn' : 'ok') +
+      U.kpi('فحوصات معلّقة', st.inspTotal - st.inspected, 'من ' + st.inspTotal + ' جهاز', 'acc') +
+      '</div>' +
+      U.card('المعامل', '<div class="list">' + labs.map(function (l) {
+        var n = S.db.equipment.filter(function (e) { return e.labId === l.id; }).length;
+        return '<button class="row tap" style="width:100%;text-align:start" data-act="open-lab" data-id="' + l.id + '">' +
+          '<div class="ic">' + U.icon('box') + '</div><div class="t"><b>' + U.esc(l.name) + '</b>' +
+          '<span class="mono">' + l.code + '</span> · ' + U.esc(S.facultyName(l.facultyId)) + ' · ' + U.esc(S.buildingName(l.buildingId)) + '</div>' +
+          '<div class="end">' + U.pill(n + ' جهاز', 'acc') + '</div></button>';
+      }).join('') + '</div>') +
+      U.card('سجل العمليات — Audit Log', '<div class="list">' + S.db.audit.slice(0, 6).map(function (a) {
+        return '<div class="row"><div class="ic">' + U.icon('file') + '</div><div class="t"><b>' + U.esc(a.action) + '</b>' +
+          '<span>' + U.esc(a.target || '') + ' · ' + U.esc(a.actor) + '</span></div>' +
+          '<div class="end"><span class="mono" style="font-size:10.5px;color:var(--dim2)">' + F().time(a.at) + '</span></div></div>';
+      }).join('') + '</div>', '<button class="btn sm ghost" data-act="go" data-to="audit">الكل</button>');
+  }
+
+  function addLab() {
+    var facs = S.db.faculties.map(function (f) { return '<option value="' + f.id + '">' + U.esc(f.name) + '</option>'; }).join('');
+    var blds = S.db.buildings.map(function (b) { return '<option value="' + b.id + '">' + U.esc(b.name) + '</option>'; }).join('');
+    return '<div class="page-h"><button class="btn sm ghost" data-act="back">' + U.icon('chev') + '</button><div><h1>تسجيل معمل جديد</h1><p>الخطوة الأولى في سيناريو العرض</p></div></div>' +
+      '<div class="card"><form data-form="lab">' +
+      '<div class="two"><div class="field"><label>كود المعمل</label><input name="code" value="LAB04" required></div>' +
+      '<div class="field"><label>اسم المعمل</label><input name="name" value="معمل الإلكترونيات 04" required></div></div>' +
+      '<div class="field"><label>الكلية</label><select name="facultyId">' + facs + '</select></div>' +
+      '<div class="field"><label>المبنى</label><select name="buildingId">' + blds + '</select></div>' +
+      '<div class="two"><div class="field"><label>الدور</label><input name="floor" value="الدور الأول"></div>' +
+      '<div class="field"><label>السعة</label><input name="capacity" value="24" inputmode="numeric"></div></div>' +
+      '<button class="btn p w" type="submit">' + U.icon('plus') + ' تسجيل المعمل</button>' +
+      '</form></div>' +
+      '<div class="banner acc" style="margin-top:10px">' + U.icon('spark') + '<div>بعد التسجيل تقدر تضيف أجهزة للمعمل، والنظام هيولّد كود فريد وQR لكل جهاز تلقائيًا.</div></div>';
+  }
+
+  function inventory() {
+    var f = S.filter;
+    var list = S.db.equipment.filter(function (e) {
+      if (f.lab !== 'all' && e.labId !== f.lab) return false;
+      if (f.type !== 'all' && e.type !== f.type) return false;
+      if (f.status !== 'all' && e.status !== f.status) return false;
+      if (f.q) {
+        var q = f.q.toLowerCase();
+        if ((e.id + ' ' + e.name + ' ' + e.brand + ' ' + e.model + ' ' + e.serial).toLowerCase().indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    var labOpts = '<option value="all">كل المعامل</option>' + S.db.labs.map(function (l) {
+      return '<option value="' + l.id + '"' + (f.lab === l.id ? ' selected' : '') + '>' + U.esc(l.name) + '</option>';
+    }).join('');
+    var typeOpts = '<option value="all">كل الأنواع</option>' + S.db.types.map(function (t) {
+      return '<option value="' + t.code + '"' + (f.type === t.code ? ' selected' : '') + '>' + U.esc(t.name) + '</option>';
+    }).join('');
+    var canAdd = S.session.role === 'admin';
+    return '<div class="page-h"><div><h1>جرد الأجهزة</h1><p>Equipment Inventory — ' + list.length + ' من ' + S.db.equipment.length + ' جهاز</p></div>' +
+      '<div class="sp">' + (canAdd ? '<button class="btn p sm" data-act="go" data-to="add-device">' + U.icon('plus') + ' جهاز</button>' : '') + '</div></div>' +
+      '<div style="display:flex;gap:8px;margin-bottom:10px">' +
+      '<div style="position:relative;flex:1"><input placeholder="ابحث بالكود، الاسم، السيريال…" value="' + U.esc(f.q) + '" data-input="q" style="padding-inline-start:38px">' +
+      '<span style="position:absolute;inset-inline-start:12px;top:11px;color:var(--dim2)">' + U.icon('search') + '</span></div></div>' +
+      '<div class="two" style="margin-bottom:12px"><select data-input="lab">' + labOpts + '</select><select data-input="type">' + typeOpts + '</select></div>' +
+      '<div class="dev-grid">' + (list.length ? list.map(U.deviceCard).join('') : U.empty('مفيش أجهزة مطابقة للفلتر')) + '</div>';
+  }
+
+  function addDevice(params) {
+    var pre = (params && params.id) || (S.db.labs[S.db.labs.length - 1] || {}).id;
+    var labOpts = S.db.labs.map(function (l) {
+      return '<option value="' + l.id + '"' + (l.id === pre ? ' selected' : '') + '>' + U.esc(l.name) + ' — ' + l.code + '</option>';
+    }).join('');
+    var typeOpts = S.db.types.map(function (t) { return '<option value="' + t.code + '">' + U.esc(t.name) + ' — ' + t.code + '</option>'; }).join('');
+    return '<div class="page-h"><button class="btn sm ghost" data-act="back">' + U.icon('chev') + '</button><div><h1>تسجيل جهاز جديد</h1><p>Equipment Registration + توليد الكود والـ QR</p></div></div>' +
+      '<div class="card"><form data-form="device">' +
+      '<div class="two"><div class="field"><label>المعمل</label><select name="labId">' + labOpts + '</select></div>' +
+      '<div class="field"><label>نوع الجهاز</label><select name="type">' + typeOpts + '</select></div></div>' +
+      '<div class="field"><label>الاسم / الموديل</label><input name="name" value="Dell OptiPlex 7090" required></div>' +
+      '<div class="two"><div class="field"><label>Brand</label><input name="brand" value="Dell"></div>' +
+      '<div class="field"><label>Model</label><input name="model" value="OptiPlex 7090 SFF"></div></div>' +
+      '<div class="field"><label>Serial Number</label><input name="serial" value="DLL7090-9911"></div>' +
+      '<div class="field"><label>المواصفات</label><input name="specs" value="i5-11500 · 16GB · 512GB SSD"></div>' +
+      '<div class="two"><div class="field"><label>تاريخ الشراء</label><input name="purchaseDate" type="date" value="2026-12-25"></div>' +
+      '<div class="field"><label>تكلفة الشراء (ج.م)</label><input name="cost" value="18500" inputmode="numeric"></div></div>' +
+      '<div class="field"><label>الأهمية</label><select name="importance"><option value="critical">حرج — داخل جدول المحاضرات</option><option value="normal">عادي</option></select></div>' +
+      '<button class="btn p w" type="submit">' + U.icon('qr') + ' حفظ وتوليد QR</button></form></div>' +
+      '<div class="banner" style="margin-top:10px">' + U.icon('box') + '<div>الكود بيتم توليده على نمط <span class="mono">UNI-LAB-TYPE-SEQ</span> — مثال: <span class="mono">QNA-LAB04-PC-001</span>. الكود ثابت حتى لو الجهاز اتنقل بين المعامل.</div></div>';
+  }
+
+  function device(id) {
+    var e = S.eq(id); if (!e) return U.empty('الجهاز غير موجود');
+    var lab = S.lab(e.labId);
+    var tk = S.eqTickets(id);
+    var cost = S.eqCost(id);
+    var rvr = S.rvr(id);
+    var role = S.session.role;
+    var openT = tk.filter(function (t) { return ['new', 'acknowledged', 'assigned', 'in_progress'].indexOf(t.status) > -1; })[0];
+    var rows = [
+      ['Equipment ID', e.id, true], ['النوع', S.typeName(e.type) + ' — ' + e.type], ['Brand / Model', e.brand + ' / ' + e.model],
+      ['Serial Number', e.serial, true], ['المواصفات', e.specs], ['تاريخ الشراء', F().date(e.purchaseDate)],
+      ['تكلفة الشراء', F().money(e.cost)], ['الموقع', (lab ? lab.name : '') + ' · ' + (lab ? S.buildingName(lab.buildingId) : '')],
+      ['المسؤول', e.responsible], ['حالة الجرد', e.audit === 'verified' ? 'مطابق' : e.audit === 'missing' ? 'مفقود' : 'غير متحقق']
+    ];
+    return '<div class="page-h"><button class="btn sm ghost" data-act="back">' + U.icon('chev') + '</button>' +
+      '<div><h1 style="font-size:17px">' + U.esc(e.name) + '</h1><p class="mono">' + e.id + '</p></div>' +
+      '<div class="sp">' + U.statusPill(e) + '</div></div>' +
+      U.card('', '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">' +
+        '<div class="qr-mini">' + g.QR.svg(qrPayload(e.id), { quiet: 1 }) + '</div>' +
+        '<div style="flex:1;min-width:150px"><div style="font-size:12px;color:var(--dim)">QR Code مثبّت على الجهاز</div>' +
+        '<div class="note" style="margin-top:3px">امسح الكود يفتح صفحة الجهاز مباشرة — منها يمكن الإبلاغ عن عطل.</div></div>' +
+        '<button class="btn sm g" data-act="open-qr" data-id="' + e.id + '">' + U.icon('qr') + ' عرض الكود</button></div>') +
+      U.card('بيانات الجهاز', '<table class="tbl">' + rows.map(function (r) {
+        return '<tr><td style="color:var(--dim2);width:42%;font-size:11.5px">' + U.esc(r[0]) + '</td><td class="' + (r[2] ? 'mono' : '') + '" style="font-size:12px">' + U.esc(r[1]) + '</td></tr>';
+      }).join('') + '</table>') +
+      (openT ? U.card('بلاغ مفتوح حاليًا', U.ticketRow(openT)) : '') +
+      U.card('ملخص الصيانة', '<div class="grid2">' +
+        '<div><div class="metric"><span class="l">عدد البلاغات</span><span class="v">' + tk.length + '</span></div>' +
+        '<div class="metric"><span class="l">إجمالي تكلفة الصيانة</span><span class="v">' + F().money(cost) + '</span></div></div>' +
+        '<div><div class="metric"><span class="l">آخر إصلاح</span><span class="v">' + (tk[0] ? F().date(tk[0].times.created) : '—') + '</span></div>' +
+        '<div class="metric"><span class="l">عمر الجهاز</span><span class="v">' + (rvr ? rvr.age.toFixed(1) + ' سنة' : '—') + '</span></div></div></div>') +
+      U.card('تاريخ الصيانة والأعطال', tk.length ? '<div class="list">' + tk.slice(0, 6).map(function (t) { return U.ticketRow(t); }).join('') + '</div>' : U.empty('مفيش بلاغات مسجّلة'), tk.length > 6 ? '<span class="note">' + tk.length + ' بلاغ</span>' : '') +
+      (rvr && (rvr.count >= 3 || rvr.verdict !== 'repair') ?
+        U.card('توصية — Repair vs Replace',
+          '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">' +
+          U.pill(rvr.verdictAr, rvr.verdict === 'replace' ? 'bad' : rvr.verdict === 'review' ? 'warn' : 'ok') +
+          '<span class="note">درجة ' + rvr.score + '/100</span></div>' +
+          '<div class="note">' + rvr.count + ' أعطال · ' + F().money(rvr.cost) + ' صيانة مقابل ' + F().money(rvr.repl) + ' جهاز بديل' +
+          (rvr.monthsToBE != null ? ' — بنفس المعدل، الصيانة هتعدّي سعر جهاز جديد خلال ' + rvr.monthsToBE + ' شهر' : '') + '.</div>' +
+          '<button class="btn sm g" style="margin-top:9px" data-act="go" data-to="decisions">التفاصيل الكاملة</button>') : '') +
+      '<div class="btn-row" style="margin-top:12px">' +
+        ((role === 'student' || role === 'faculty') && !openT ? '<button class="btn p w" data-act="go" data-to="report" data-id="' + e.id + '">' + U.icon('alert') + ' الإبلاغ عن عطل</button>' : '') +
+        (role === 'maintenance' && !openT ? '<button class="btn g w" data-act="go" data-to="report" data-id="' + e.id + '">' + U.icon('plus') + ' تسجيل بلاغ يدوي</button>' : '') +
+        (role === 'admin' ? '<button class="btn g" data-act="move-device" data-id="' + e.id + '">نقل معمل</button>' +
+          '<button class="btn ghost" data-act="audit-device" data-id="' + e.id + '">جرد: ' + (e.audit === 'verified' ? 'مفقود؟' : 'مطابق') + '</button>' : '') +
+      '</div>';
+  }
+
+  var QR_BASE = 'https://ma3mal.app/'; // overridden automatically when the page is served over http(s)
+  function qrPayload(id) {
+    var proto = location.protocol;
+    var base = '';
+    if (proto === 'http:' || proto === 'https:') {
+      base = location.origin + location.pathname.replace(/index\.html$/, '');
+      if (base.charAt(base.length - 1) !== '/') base += '/';
+    }
+    if (!base || base.length > 100) base = QR_BASE;
+    return base + '#/device/' + id;
+  }
+
+  function qrScreen(id) {
+    var e = S.eq(id); if (!e) return U.empty('');
+    var url = qrPayload(e.id);
+    return '<div class="page-h"><button class="btn sm ghost" data-act="back">' + U.icon('chev') + '</button><div><h1>QR الجهاز</h1><p>مثبّت على جسم الجهاز</p></div></div>' +
+      '<div class="card" style="text-align:center">' +
+      '<div style="font-size:12px;color:var(--dim2);margin-bottom:10px">' + U.esc(e.name) + '</div>' +
+      U.qrBox(url, 220, '') +
+      '<div class="mono" style="font-size:12px;color:var(--acc);margin-top:12px">' + e.id + '</div>' +
+      '<div class="note" style="margin-top:4px">' + url + '</div>' +
+      '<button class="btn p w" style="margin-top:14px" data-act="simulate-scan" data-id="' + e.id + '">' + U.icon('scan') + ' محاكاة مسح الكود</button>' +
+      '<div class="note" style="margin-top:8px">الكود حقيقي وقابل للمسح بكاميرا الموبايل — بيوجّه لصفحة الجهاز على الدومين المستضاف.</div>' +
+      '</div>';
+  }
+
+  function users() {
+    var list = S.db.users;
+    return '<div class="page-h"><div><h1>المستخدمون والصلاحيات</h1><p>Roles &amp; Permissions</p></div></div>' +
+      U.card('', '<div class="list">' + list.map(function (u) {
+        var rn = { admin: 'مسؤول النظام', maintenance: 'فريق الصيانة', management: 'إدارة الجامعة', student: 'طالب', faculty: 'عضو هيئة تدريس' }[u.role];
+        return '<div class="row"><div class="ic" style="color:var(--acc)">' + U.esc(u.initials) + '</div>' +
+          '<div class="t"><b>' + U.esc(u.name) + '</b><span>' + U.esc(u.title) + '</span></div>' +
+          '<div class="end">' + U.pill(rn, u.role === 'admin' ? 'acc' : u.role === 'maintenance' ? 'blue' : 'mute') + '</div></div>';
+      }).join('') + '</div>') +
+      '<div class="banner" style="margin-top:10px">' + U.icon('users') + '<div>الصلاحيات في الـ MVP: الأدمن بيدير المستخدمين والمعامل والتكويد، الفني بيدير البلاغات والفحص، الإدارة للقراءة والتحليل، الطالب/الدكتور بيبلّغ ويتابع.</div></div>';
+  }
+
+  function settings() {
+    var s = S.db.settings;
+    return '<div class="page-h"><div><h1>الإعدادات</h1><p>التكويد والساعة والأجهزة</p></div></div>' +
+      U.card('نظام التكويد — Equipment Coding',
+        '<div class="note" style="margin-bottom:10px">نمط الكود: <span class="mono">' + U.esc(s.codePattern) + '</span></div>' +
+        '<div class="field"><label>كود الجامعة / الموقع</label><input value="' + U.esc(s.prefix) + '" data-input="prefix"></div>' +
+        '<div class="note">مثال على الناتج: <span class="mono" style="color:var(--acc)">QNA-LAB03-PC-006</span></div>') +
+      U.card('الساعة — Timestamps',
+        '<div class="note" style="margin-bottom:10px">البروتوتايب بيسجّل الأوقات من الـ backend (مش ساعة المستخدم). في وضع الديمو الساعة بتتقدّم تلقائيًا مع كل خطوة عشان الأزمنة تظهر واقعية.</div>' +
+        '<div class="seg"><button class="' + (S.clock.mode === 'demo' ? 'on' : '') + '" data-act="clock-mode" data-k="demo">ديمو — ساعة متقدمة</button>' +
+        '<button class="' + (S.clock.mode === 'real' ? 'on' : '') + '" data-act="clock-mode" data-k="real">حقيقية</button></div>' +
+        '<div class="note" style="margin-top:8px">الوقت الحالي: <span class="mono">' + F().dt(S.now()) + '</span></div>') +
+      U.card('أنواع الأجهزة — Equipment Categories', '<div class="list">' + S.db.types.map(function (t) {
+        return '<div class="row"><div class="ic">' + U.typeIcon(t.code) + '</div><div class="t"><b>' + U.esc(t.name) + '</b><span class="mono">' + t.code + ' · ' + t.en + '</span></div></div>';
+      }).join('') + '</div>') +
+      U.card('إعادة ضبط الديمو', '<div class="note" style="margin-bottom:10px">يرجّع البيانات لحالتها الأصلية (معمل 03 + 12 جهاز + تاريخ صيانة) والساعة لـ 10:00 ص.</div>' +
+        '<button class="btn danger w" data-act="reset-demo">' + U.icon('alert') + ' إعادة ضبط البيانات</button>');
+  }
+
+  function audit() {
+    return '<div class="page-h"><div><h1>سجل العمليات</h1><p>Audit Log — كل حركة على النظام</p></div></div>' +
+      U.card('', '<div class="list">' + S.db.audit.map(function (a) {
+        return '<div class="row"><div class="ic">' + U.icon('file') + '</div><div class="t"><b>' + U.esc(a.action) + '</b>' +
+          '<span>' + U.esc(a.target || '') + ' · ' + U.esc(a.actor) + '</span></div>' +
+          '<div class="end"><span class="mono" style="font-size:10.5px;color:var(--dim2)">' + F().time(a.at) + '</span></div></div>';
+      }).join('') + '</div>');
+  }
+
+  function lab(id) {
+    var l = S.lab(id); if (!l) return U.empty('');
+    var eqs = S.db.equipment.filter(function (e) { return e.labId === id; });
+    return '<div class="page-h"><button class="btn sm ghost" data-act="back">' + U.icon('chev') + '</button><div><h1>' + U.esc(l.name) + '</h1><p>' + U.esc(S.facultyName(l.facultyId)) + ' · ' + U.esc(S.buildingName(l.buildingId)) + ' · ' + U.esc(l.floor) + '</p></div></div>' +
+      '<div class="grid3" style="margin-bottom:10px">' + U.kpi('أجهزة', eqs.length) + U.kpi('سعة', l.capacity) + U.kpi('كود', '<span class="mono" style="font-size:15px">' + l.code + '</span>') + '</div>' +
+      '<div class="dev-grid">' + eqs.map(U.deviceCard).join('') + '</div>';
+  }
+
+  g.qrPayload = qrPayload;
+  g.VIEWS = Object.assign(g.VIEWS || {}, {
+    login: login, adminHome: adminHome, addLab: addLab, inventory: inventory, addDevice: addDevice,
+    device: device, qrScreen: qrScreen, users: users, settings: settings, audit: audit, lab: lab
+  });
+})(window);
+/* Views: maintenance board, ticket lifecycle, periodic inspection. */
+(function (g) {
+  'use strict';
+  var U = g.UI, S = g.ST, F = function () { return g.ST.fmt; };
+
+  function board() {
+    var all = S.db.tickets.slice().sort(function (a, b) {
+      var pa = a.priority ? a.priority.score : 0, pb = b.priority ? b.priority.score : 0;
+      if (['new', 'acknowledged', 'assigned', 'in_progress'].indexOf(a.status) > -1 && ['new', 'acknowledged', 'assigned', 'in_progress'].indexOf(b.status) > -1) return pb - pa;
+      return new Date(b.times.created) - new Date(a.times.created);
+    });
+    var tab = S.filter.tab;
+    var open = all.filter(function (t) { return ['new', 'acknowledged', 'assigned', 'in_progress'].indexOf(t.status) > -1; });
+    var list = tab === 'all' ? all : tab === 'open' ? open : all.filter(function (t) { return t.status === tab; });
+    var st = S.stats();
+    return '<div class="page-h"><div><h1>لوحة الصيانة</h1><p>Maintenance Dashboard</p></div>' +
+      '<div class="sp">' + U.pill(st.open + ' مفتوح', st.open ? 'warn' : 'ok', true) + '</div></div>' +
+      '<div class="grid4" style="margin-bottom:12px">' +
+      U.kpi('بلاغات جديدة', all.filter(function (t) { return t.status === 'new'; }).length, 'لم تُستلم', 'bad') +
+      U.kpi('جارٍ الإصلاح', all.filter(function (t) { return t.status === 'in_progress'; }).length, 'داخل الورشة', 'warn') +
+      U.kpi('متوسط الاستجابة', F().dur(st.avgResponse), 'Response Time', 'acc') +
+      U.kpi('متوسط الإصلاح', F().dur(st.avgRepair), 'Repair Duration') +
+      '</div>' +
+      U.seg([{ k: 'open', t: 'المفتوحة' }, { k: 'new', t: 'جديد' }, { k: 'in_progress', t: 'جارٍ' }, { k: 'completed', t: 'تم' }, { k: 'closed', t: 'مغلق' }, { k: 'all', t: 'الكل' }], tab, 'tab') +
+      '<div style="margin-top:12px">' + U.card('', list.length ? '<div class="list">' + list.map(function (t) { return U.ticketRow(t); }).join('') + '</div>' : U.empty('مفيش بلاغات في القسم ده')) + '</div>';
+  }
+
+  function slaRow(label, at, formula) {
+    return '<div class="ev ' + (at ? 'done' : 'pend') + '"><div class="l">' + label + '</div>' +
+      '<div class="m mono">' + (at ? F().time(at) : '—') + (formula ? ' · ' + formula : '') + '</div></div>';
+  }
+
+  function ticket(id) {
+    var t = S.ticket(id); if (!t) return U.empty('البلاغ غير موجود');
+    var e = S.eq(t.equipmentId) || {};
+    var d = S.ticketDurations(t);
+    var frozen = ['completed', 'closed'].indexOf(t.status) > -1 && t.priority && t.priority.factors;
+    var pr = frozen ? t.priority : S.priority(t);
+    var role = S.session.role;
+    var canAct = role === 'maintenance' || role === 'admin';
+    var isMine = !t.technicianId || t.technicianId === S.session.userId || role === 'admin';
+
+    var sla = [
+      ['Created At — تسجيل البلاغ', t.times.created, ''],
+      ['Notified At — إشعار فريق الصيانة', t.times.notified, ''],
+      ['Acknowledged At — استلام الفريق', t.times.ack, t.times.ack ? 'Response Time = ' + F().dur(d.response) : ''],
+      ['Assigned At — إسناد للفني', t.times.assigned, t.technicianId ? S.userName(t.technicianId) : ''],
+      ['Work Started At — بدء العمل', t.times.started, t.times.started ? 'Waiting Time = ' + F().dur(d.waiting) : ''],
+      ['Completed At — اكتمال الإصلاح', t.times.completed, t.times.completed ? 'Repair Duration = ' + F().dur(d.repair) : ''],
+      ['Closed At — إغلاق البلاغ', t.times.closed, '']
+    ];
+
+    var actions = '';
+    if (canAct && t.status === 'new') actions = '<button class="btn p w" data-act="ack" data-id="' + t.id + '">' + U.icon('check') + ' استلام البلاغ وبدء العمل</button>';
+    else if (canAct && t.status === 'in_progress' && isMine) actions = '<button class="btn p w" data-act="go" data-to="repair" data-id="' + t.id + '">' + U.icon('wrench') + ' تسجيل تقرير الصيانة وإكمال الإصلاح</button>';
+    else if (canAct && t.status === 'completed') actions = '<button class="btn p w" data-act="close-ticket" data-id="' + t.id + '">' + U.icon('check') + ' إغلاق البلاغ</button>';
+
+    var cls = S.classify(t.desc);
+    var cats = ['Power', 'Hardware', 'Network', 'Software', 'Peripheral', 'Display'];
+    var catAr = { Power: 'كهرباء — Power', Hardware: 'عَتَاد — Hardware', Network: 'شبكة — Network', Software: 'برمجيات — Software', Peripheral: 'أطراف — Peripheral', Display: 'شاشة — Display' };
+
+    return '<div class="page-h"><button class="btn sm ghost" data-act="back">' + U.icon('chev') + '</button>' +
+      '<div><h1 style="font-size:17px">' + t.id + '</h1><p>' + U.esc(e.name || '') + ' · <span class="mono">' + t.equipmentId + '</span></p></div>' +
+      '<div class="sp">' + U.pill(S.ticketStatusAr[t.status], S.ticketStatusPill[t.status], true) + '</div></div>' +
+
+      U.card('', '<div style="display:flex;gap:10px;align-items:flex-start">' +
+        '<div style="color:var(--dim)">' + U.typeIcon(e.type) + '</div>' +
+        '<div style="flex:1"><div style="font-size:13px;line-height:1.7">«' + U.esc(t.desc) + '»</div>' +
+        '<div class="note" style="margin-top:6px">' + U.esc(t.reporterName) + ' · ' + F().time(t.times.created) + ' · ' +
+        (t.severity === 'down' ? 'الجهاز متوقف تمامًا' : 'الجهاز يعمل جزئيًا') + '</div></div></div>' +
+        '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">' +
+        U.pill('أولوية: ' + pr.level + ' (' + pr.score + ')', S.prioPill[pr.level]) +
+        U.pill('الفريق: ' + t.team, 'blue') + '</div>') +
+
+      U.card('AI — تصنيف العطل', '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">' +
+        '<span style="color:var(--acc)">' + U.icon('spark') + '</span>' +
+        '<b style="font-size:13px">' + U.esc(catAr[t.category] || t.category) + '</b>' +
+        U.pill('ثقة ' + t.categoryConfidence + '%', 'acc') + (t.categoryConfirmed ? U.pill('مؤكد بواسطة الفني', 'ok') : U.pill('مقترح — يحتاج تأكيد', 'warn')) + '</div>' +
+        (cls.hits.length ? '<div class="note">الكلمات اللي اعتمد عليها التصنيف: ' + cls.hits.map(function (h) { return '<span class="mono" style="color:var(--dim)">' + U.esc(h) + '</span>'; }).join(' · ') + '</div>' : '') +
+        (canAct && !t.categoryConfirmed ? '<div class="two" style="margin-top:10px"><select data-input="cat"><option value="">تأكيد التصنيف…</option>' +
+          cats.map(function (c) { return '<option value="' + c + '"' + (c === t.category ? ' selected' : '') + '>' + catAr[c] + '</option>'; }).join('') + '</select>' +
+          '<button class="btn sm g" data-act="confirm-cat" data-id="' + t.id + '">تأكيد</button></div>' : '') +
+        '<div class="note" style="margin-top:8px">AI يقترح التصنيف والأولوية، والفني هو اللي يعتمده بعد الفحص.</div>') +
+
+      U.card('ترتيب الأولوية — Intelligent Prioritisation', pr.factors.map(function (f) {
+        return '<div class="metric"><span class="l">' + U.esc(f.l) + ' <span style="color:var(--dim2)">· ' + U.esc(f.v) + '</span></span><span class="v">+' + f.p + '</span></div>';
+      }).join('') + '<div style="margin-top:8px"><div class="bar ' + (pr.level === 'حرج' ? 'bad' : pr.level === 'عالي' ? 'amber' : '') + '"><i style="width:' + pr.score + '%"></i></div></div>') +
+
+      U.card('تتبّع الأوقات — SLA Tracking', '<div class="tl">' + sla.map(function (s) { return slaRow(s[0], s[1], s[2]); }).join('') + '</div>' +
+        '<div class="sep"></div><div class="grid2">' +
+        '<div class="metric"><span class="l">Response Time</span><span class="v">' + F().dur(d.response) + '</span></div>' +
+        '<div class="metric"><span class="l">Waiting Time</span><span class="v">' + F().dur(d.waiting) + '</span></div>' +
+        '<div class="metric"><span class="l">Repair Duration</span><span class="v">' + F().dur(d.repair) + '</span></div>' +
+        '<div class="metric"><span class="l">Total Resolution</span><span class="v">' + F().dur(d.total) + '</span></div></div>') +
+
+      (t.report ? U.card('تقرير الصيانة — Technician Report',
+        '<table class="tbl">' + [
+          ['Cause of Failure', t.report.cause], ['Diagnosis Details', t.report.diagnosis], ['Repair Actions', t.report.actions],
+          ['Spare Parts Used', t.report.parts || '—'], ['Maintenance Cost', F().money(t.report.cost)],
+          ['Final Equipment Status', S.statusAr[t.report.finalStatus] || t.report.finalStatus], ['Notes', t.report.notes || '—']
+        ].map(function (r) { return '<tr><td style="color:var(--dim2);width:40%;font-size:11.5px">' + r[0] + '</td><td style="font-size:12px">' + U.esc(r[1]) + '</td></tr>'; }).join('') +
+        '</table>') : '') +
+
+      (actions ? '<div style="margin-top:12px">' + actions + '</div>' : '') +
+      (t.status === 'closed' ? '<div class="banner ok" style="margin-top:12px;border-color:#1B5A45;background:#0B2A22;color:#7BEBC4">' + U.icon('check') + '<div>البلاغ مغلق · التقرير محفوظ في تاريخ الجهاز</div></div>' : '') +
+      '<div style="margin-top:10px"><button class="btn ghost w" data-act="open-device" data-id="' + t.equipmentId + '">فتح ملف الجهاز</button></div>';
+  }
+
+  function repair(id) {
+    var t = S.ticket(id); if (!t) return U.empty('');
+    return '<div class="page-h"><button class="btn sm ghost" data-act="back">' + U.icon('chev') + '</button><div><h1>تقرير الصيانة</h1><p>' + t.id + ' · ' + t.equipmentId + '</p></div></div>' +
+      '<div class="card"><form data-form="repair">' +
+      '<input type="hidden" name="id" value="' + t.id + '">' +
+      '<div class="field"><label>Cause of Failure — سبب العطل</label><input name="cause" value="تلف في وحدة الإمداد بالطاقة (PSU)" required></div>' +
+      '<div class="field"><label>Diagnosis Details — تفاصيل التشخيص</label><textarea name="diagnosis">تم قياس فولت الخرج ووجد غير مستقر، والجهاز بيفصل تحت الحمل. الاختبار بمزود طاقة بديل أثبت المشكلة في الـ PSU.</textarea></div>' +
+      '<div class="field"><label>Repair Actions — الإجراءات</label><input name="actions" value="استبدال PSU 500W واختبار الجهاز تحت حمل كامل لمدة ساعة" required></div>' +
+      '<div class="two"><div class="field"><label>Spare Parts — قطع الغيار</label><input name="parts" value="PSU 500W"></div>' +
+      '<div class="field"><label>Maintenance Cost — التكلفة (ج.م)</label><input name="cost" value="900" inputmode="numeric"></div></div>' +
+      '<div class="field"><label>Final Equipment Status — حالة الجهاز النهائية</label><select name="finalStatus"><option value="working">يعمل</option><option value="under_maintenance">يحتاج متابعة</option><option value="out_of_service">خارج الخدمة</option></select></div>' +
+      '<div class="field"><label>Additional Notes</label><input name="notes" value="تم تنظيف المراوح وتغيير المعجون الحراري"></div>' +
+      '<button class="btn p w" type="submit">' + U.icon('check') + ' حفظ التقرير وإكمال الإصلاح</button></form></div>' +
+      '<div class="banner" style="margin-top:10px">' + U.icon('clock') + '<div>وقت الاكتمال هيتسجل تلقائيًا، ومنه النظام يحسب Repair Duration وTotal Resolution ويحدّث تاريخ الجهاز والتكلفة.</div></div>';
+  }
+
+  function inspections() {
+    var list = S.db.inspections;
+    return '<div class="page-h"><div><h1>الفحص الدوري</h1><p>Periodic Equipment Inspection — 3 مرات في العام</p></div>' +
+      '<div class="sp">' + (S.session.role === 'admin' ? '<button class="btn p sm" data-act="go" data-to="new-inspection">' + U.icon('plus') + ' جدول</button>' : '') + '</div></div>' +
+      list.map(function (ins) {
+        var done = ins.items.filter(function (i) { return i.status !== 'pending' && i.status !== 'in_progress'; }).length;
+        var need = ins.items.filter(function (i) { return i.status === 'failed' || i.status === 'requires_maintenance'; }).length;
+        var pct = Math.round(done / ins.items.length * 100);
+        var lab = S.lab(ins.labId);
+        return U.card('<span class="mono" style="font-size:12px;color:var(--acc)">' + ins.id + '</span>',
+          '<div style="font-size:13px;font-weight:600">' + U.esc(ins.termAr) + ' — ' + U.esc(lab ? lab.name : ins.labId) + '</div>' +
+          '<div class="note" style="margin-top:2px">العام ' + ins.year + ' · مستحق ' + F().date(ins.dueAt) + '</div>' +
+          '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin:10px 0 5px"><span>تم فحص ' + done + ' من ' + ins.items.length + '</span><span>' + pct + '%</span></div>' +
+          '<div class="bar ' + (pct === 100 ? '' : 'amber') + '"><i style="width:' + pct + '%"></i></div>' +
+          '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">' +
+          U.pill(done + ' تم', 'ok') + U.pill((ins.items.length - done) + ' متبقي', 'mute') + U.pill(need + ' يحتاج تدخل فني', need ? 'bad' : 'mute') + '</div>' +
+          '<button class="btn g w sm" style="margin-top:11px" data-act="open-inspection" data-id="' + ins.id + '">فتح الفحص وتسجيل النتائج</button>',
+          '', '');
+      }).join('') +
+      '<div class="banner acc" style="margin-top:10px">' + U.icon('clock') + '<div>الـ Dashboard بتعرض نسبة الأجهزة المفحوصة والمتبقية والأجهزة اللي تحتاج تدخل فني — نفس اللي ظاهر فوق.</div></div>';
+  }
+
+  function inspection(id) {
+    var ins = S.db.inspections.filter(function (i) { return i.id === id; })[0]; if (!ins) return U.empty('');
+    var lab = S.lab(ins.labId);
+    var stMap = { pending: ['لم يتم الفحص', 'mute'], in_progress: ['الفحص جارٍ', 'warn'], passed: ['اجتاز', 'ok'], failed: ['لم يجتز', 'bad'], requires_maintenance: ['يحتاج صيانة', 'warn'] };
+    return '<div class="page-h"><button class="btn sm ghost" data-act="back">' + U.icon('chev') + '</button><div><h1>' + U.esc(ins.termAr) + '</h1><p>' + U.esc(lab ? lab.name : '') + ' · ' + ins.items.length + ' جهاز</p></div></div>' +
+      U.card('', '<div class="list">' + ins.items.map(function (it) {
+        var e = S.eq(it.equipmentId) || {};
+        var m = stMap[it.status] || stMap.pending;
+        return '<div class="row"><div class="ic">' + U.typeIcon(e.type) + '</div>' +
+          '<div class="t"><b>' + U.esc(e.name || it.equipmentId) + '</b><span class="mono">' + it.equipmentId + (it.date ? ' · ' + F().date(it.date) : '') + '</span>' +
+          (it.notes ? '<span style="color:var(--dim);white-space:normal">' + U.esc(it.notes) + '</span>' : '') + '</div>' +
+          '<div class="end" style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">' + U.pill(m[0], m[1], true) +
+          '<button class="btn sm ghost" data-act="inspect-device" data-id="' + ins.id + '" data-eq="' + it.equipmentId + '">' + (it.status === 'pending' ? 'فحص' : 'تعديل') + '</button></div></div>';
+      }).join('') + '</div>');
+  }
+
+  function inspectForm(inspId, eqId) {
+    var e = S.eq(eqId) || {};
+    return '<div class="page-h"><button class="btn sm ghost" data-act="back">' + U.icon('chev') + '</button><div><h1>تسجيل فحص</h1><p class="mono">' + eqId + '</p></div></div>' +
+      '<div class="card"><form data-form="inspect"><input type="hidden" name="insp" value="' + inspId + '"><input type="hidden" name="eq" value="' + eqId + '">' +
+      '<div class="field"><label>الحالة الفنية للجهاز</label><select name="status">' +
+      '<option value="passed">اجتاز الفحص — Passed</option><option value="failed">لم يجتز — Failed</option>' +
+      '<option value="requires_maintenance">يحتاج صيانة — Requires Maintenance</option></select></div>' +
+      '<div class="field"><label>ملاحظات الفحص</label><textarea name="notes" placeholder="مثال: الجهاز بيسخن والمراوح صوتها عالي"></textarea></div>' +
+      '<div class="field"><label>هل يحتاج صيانة؟</label><select name="needs"><option value="no">لا</option><option value="yes">نعم — إنشاء أمر شغل</option></select></div>' +
+      '<div class="note" style="margin-bottom:10px">تاريخ الفحص والشخص المسؤول بيتسجلوا تلقائيًا من الجلسة الحالية (' + U.esc(S.user() ? S.user().name : '') + ').</div>' +
+      '<button class="btn p w" type="submit">حفظ نتيجة الفحص</button></form></div>';
+  }
+
+  function newInspection() {
+    var labOpts = S.db.labs.map(function (l) { return '<option value="' + l.id + '">' + U.esc(l.name) + '</option>'; }).join('');
+    return '<div class="page-h"><button class="btn sm ghost" data-act="back">' + U.icon('chev') + '</button><div><h1>جدول فحص جديد</h1><p>Inspection Schedule</p></div></div>' +
+      '<div class="card"><form data-form="new-inspection">' +
+      '<div class="field"><label>المعمل</label><select name="labId">' + labOpts + '</select></div>' +
+      '<div class="field"><label>الترم</label><select name="term"><option value="First Semester Inspection|فحص الترم الأول">First Semester Inspection — الترم الأول</option>' +
+      '<option value="Second Semester Inspection|فحص الترم الثاني">Second Semester Inspection — الترم الثاني</option>' +
+      '<option value="Summer Semester Inspection|فحص الترم الصيفي">Summer Semester Inspection — الترم الصيفي</option></select></div>' +
+      '<div class="two"><div class="field"><label>العام الدراسي</label><input name="year" value="2026/2027"></div>' +
+      '<div class="field"><label>تاريخ الاستحقاق</label><input name="due" type="date" value="2027-05-30"></div></div>' +
+      '<button class="btn p w" type="submit">إنشاء الجدول لكل أجهزة المعمل</button></form></div>';
+  }
+
+  function mntReports() {
+    var closed = S.db.tickets.filter(function (t) { return t.report; });
+    var cost = closed.reduce(function (s, t) { return s + t.report.cost; }, 0);
+    var byTech = {};
+    closed.forEach(function (t) { var k = t.technicianId || '—'; byTech[k] = (byTech[k] || 0) + 1; });
+    return '<div class="page-h"><div><h1>تقارير الصيانة</h1><p>Repair Reports &amp; Costs</p></div></div>' +
+      '<div class="grid3" style="margin-bottom:12px">' + U.kpi('تقارير مكتملة', closed.length) + U.kpi('إجمالي التكاليف', F().money(cost), '', 'acc') + U.kpi('متوسط تكلفة الإصلاح', F().money(closed.length ? Math.round(cost / closed.length) : 0)) + '</div>' +
+      U.card('توزيع البلاغات على الفنيين', U.hbars(Object.keys(byTech).map(function (k) { return { l: S.userName(k), v: byTech[k] }; }))) +
+      U.card('أحدث التقارير', '<div class="list">' + closed.slice(0, 8).map(function (t) {
+        var e = S.eq(t.equipmentId) || {};
+        return '<button class="row tap" style="width:100%;text-align:start" data-act="open-ticket" data-id="' + t.id + '">' +
+          '<div class="ic">' + U.typeIcon(e.type) + '</div><div class="t"><b>' + U.esc(e.name) + '</b>' +
+          '<span>' + U.esc(t.report.cause).slice(0, 46) + '</span></div>' +
+          '<div class="end"><div class="mono" style="font-size:11.5px">' + F().money(t.report.cost) + '</div>' +
+          '<div style="font-size:10.5px;color:var(--dim2)">' + F().dur(S.ticketDurations(t).repair) + '</div></div></button>';
+      }).join('') + '</div>');
+  }
+
+  g.VIEWS = Object.assign(g.VIEWS || {}, {
+    board: board, ticket: ticket, repair: repair, inspections: inspections,
+    inspection: inspection, inspectForm: inspectForm, newInspection: newInspection, mntReports: mntReports
+  });
+})(window);
+/* Views: management dashboards + student portal. */
+(function (g) {
+  'use strict';
+  var U = g.UI, S = g.ST, F = function () { return g.ST.fmt; };
+
+  function mgmtHome() {
+    var st = S.stats();
+    var labs = S.db.labs.map(function (l) {
+      return { l: l.name.replace('معمل ', ''), v: S.db.equipment.filter(function (e) { return e.labId === l.id; }).length };
+    });
+    var types = Object.keys(st.byType).map(function (k) { return { l: S.typeName(k), v: st.byType[k] }; }).sort(function (a, b) { return b.v - a.v; });
+    var inspPct = st.inspTotal ? Math.round(st.inspected / st.inspTotal * 100) : 0;
+    return '<div class="page-h"><div><h1>لوحة إدارة الجامعة</h1><p>Management Dashboard — نظرة على الأجهزة والصيانة</p></div></div>' +
+      '<div class="grid4">' +
+      U.kpi('إجمالي الأجهزة', st.totalEq, labs.length + ' معامل') +
+      U.kpi('أجهزة تعمل', st.byStatus.working, Math.round(st.byStatus.working / st.totalEq * 100) + '% من الإجمالي', 'ok') +
+      U.kpi('خارج الخدمة', st.byStatus.out_of_service + st.byStatus.under_maintenance, 'تحت صيانة أو متوقفة', st.byStatus.out_of_service ? 'bad' : 'warn') +
+      U.kpi('تكاليف الصيانة', F().money(st.cost), 'من بداية العام', 'acc') +
+      '</div>' +
+      U.card('حالة الأجهزة', U.stackedBar([
+        { l: 'يعمل', v: st.byStatus.working, c: '#35D399' },
+        { l: 'تحت الصيانة', v: st.byStatus.under_maintenance, c: '#F5A524' },
+        { l: 'خارج الخدمة', v: st.byStatus.out_of_service, c: '#F4506A' },
+        { l: 'مفقود', v: st.byStatus.missing, c: '#5E6C82' }
+      ])) +
+      U.card('توزيع الأجهزة على المعامل', U.hbars(labs)) +
+      U.card('توزيع الأجهزة حسب النوع', U.hbars(types)) +
+      U.card('مؤشرات الصيانة', '<div class="grid2">' +
+        '<div class="metric"><span class="l">إجمالي البلاغات</span><span class="v">' + S.db.tickets.length + '</span></div>' +
+        '<div class="metric"><span class="l">متوسط Response Time</span><span class="v">' + F().dur(st.avgResponse) + '</span></div>' +
+        '<div class="metric"><span class="l">متوسط Repair Duration</span><span class="v">' + F().dur(st.avgRepair) + '</span></div>' +
+        '<div class="metric"><span class="l">نسبة إنجاز الفحص الدوري</span><span class="v">' + inspPct + '%</span></div></div>' +
+        '<div class="bar" style="margin-top:10px"><i style="width:' + inspPct + '%"></i></div>') +
+      U.card('أجهزة تحتاج انتباه', attentionList(4), '<button class="btn sm ghost" data-act="go" data-to="decisions">كل التوصيات</button>');
+  }
+
+  function attentionList(limit) {
+    var items = S.db.equipment.map(function (e) { return { e: e, r: S.rvr(e.id) }; })
+      .filter(function (x) { return x.r && (x.r.verdict !== 'repair' || x.e.status !== 'working'); })
+      .sort(function (a, b) { return b.r.score - a.r.score; }).slice(0, limit || 10);
+    if (!items.length) return U.empty('مفيش أجهزة تحتاج انتباه حاليًا');
+    return '<div class="list">' + items.map(function (x) {
+      return '<button class="row tap" style="width:100%;text-align:start" data-act="open-device" data-id="' + x.e.id + '">' +
+        '<div class="ic">' + U.typeIcon(x.e.type) + '</div>' +
+        '<div class="t"><b>' + U.esc(x.e.name) + '</b><span class="mono">' + x.e.id + ' · ' + x.r.count + ' أعطال · ' + F().money(x.r.cost) + '</span></div>' +
+        '<div class="end">' + U.pill(x.r.verdictAr, x.r.verdict === 'replace' ? 'bad' : x.r.verdict === 'review' ? 'warn' : 'ok') + '</div></button>';
+    }).join('') + '</div>';
+  }
+
+  function analytics() {
+    var st = S.stats();
+    var catAr = { Power: 'كهرباء', Hardware: 'عَتَاد', Network: 'شبكة', Software: 'برمجيات', Peripheral: 'أطراف', Display: 'شاشة' };
+    var cats = Object.keys(st.cats).map(function (k) { return { l: catAr[k] || k, v: st.cats[k] }; }).sort(function (a, b) { return b.v - a.v; });
+    var failing = Object.keys(st.fails).map(function (k) {
+      var e = S.eq(k) || {};
+      return { l: (e.name || k).replace('Dell ', '').replace('HP ', ''), v: st.fails[k], id: k };
+    }).sort(function (a, b) { return b.v - a.v; }).slice(0, 6);
+    // monthly cost
+    var months = {};
+    S.db.tickets.forEach(function (t) {
+      if (!t.report) return;
+      var d = new Date(t.times.created), k = d.getFullYear() + '-' + (d.getMonth() + 1);
+      months[k] = (months[k] || 0) + t.report.cost;
+    });
+    var keys = Object.keys(months).sort();
+    var maxC = Math.max.apply(null, keys.map(function (k) { return months[k]; }).concat([1]));
+    var chart = '<div style="display:flex;align-items:flex-end;gap:5px;height:110px;margin-top:4px">' + keys.map(function (k) {
+      var v = months[k], h = Math.max(4, v / maxC * 100);
+      var m = Number(k.split('-')[1]);
+      return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end">' +
+        '<div style="font-size:9px;color:var(--dim2)">' + Math.round(v / 1000) + 'k</div>' +
+        '<div style="width:100%;height:' + h + '%;background:linear-gradient(180deg,#22D3C5,#0F5F5A);border-radius:4px 4px 0 0"></div>' +
+        '<div style="font-size:9px;color:var(--dim2)">' + m + '</div></div>';
+    }).join('') + '</div>';
+    var audited = S.db.equipment.filter(function (e) { return e.audit === 'verified'; }).length;
+    var unverified = S.db.equipment.filter(function (e) { return e.audit === 'unverified'; }).length;
+    var missing = S.db.equipment.filter(function (e) { return e.audit === 'missing'; }).length;
+    return '<div class="page-h"><div><h1>تحليلات الصيانة</h1><p>Maintenance &amp; Inventory Analytics</p></div></div>' +
+      '<div class="grid4" style="margin-bottom:12px">' +
+      U.kpi('متوسط الاستجابة', F().dur(st.avgResponse), 'Response Time', 'acc') +
+      U.kpi('متوسط الإصلاح', F().dur(st.avgRepair), 'Repair Duration') +
+      U.kpi('أعطال متكررة', Object.keys(st.fails).filter(function (k) { return st.fails[k] >= 3; }).length, 'أجهزة عليها 3+ بلاغات', 'warn') +
+      U.kpi('إجمالي التكاليف', F().money(st.cost), '', 'acc') + '</div>' +
+      U.card('تكلفة الصيانة شهريًا', chart + '<div class="note" style="margin-top:6px">بالجنيه — إجمالي ' + F().money(st.cost) + '</div>') +
+      U.card('أكثر أنواع الأعطال', U.hbars(cats)) +
+      U.card('أكثر الأجهزة تعرضًا للأعطال', U.hbars(failing)) +
+      U.card('نتائج الجرد الفعلي — Inventory Audit', '<div class="grid3">' +
+        U.kpi('مطابق', audited, '', 'ok') + U.kpi('غير متحقق', unverified, '', 'warn') + U.kpi('مفقود', missing, '', missing ? 'bad' : '') + '</div>' +
+        '<div class="note" style="margin-top:8px">الجرد الفعلي بيتم من صفحة الجهاز (مطابق / مفقود) وبيحدّث حالة الجهاز فورًا.</div>') +
+      U.card('أداء فريق الصيانة', (function () {
+        var techs = S.techs();
+        return '<div class="list">' + techs.map(function (t) {
+          var ts = S.db.tickets.filter(function (x) { return x.technicianId === t.id && x.report; });
+          var avgR = ts.length ? ts.reduce(function (s, x) { return s + (S.ticketDurations(x).repair || 0); }, 0) / ts.length : null;
+          var avgA = ts.length ? ts.reduce(function (s, x) { return s + (S.ticketDurations(x).response || 0); }, 0) / ts.length : null;
+          return '<div class="row"><div class="ic" style="color:var(--acc)">' + U.esc(t.initials) + '</div>' +
+            '<div class="t"><b>' + U.esc(t.name) + '</b><span>' + ts.length + ' بلاغ مكتمل · استجابة ' + F().dur(avgA) + '</span></div>' +
+            '<div class="end"><div class="mono" style="font-size:11.5px">' + F().dur(avgR) + '</div><div style="font-size:10px;color:var(--dim2)">متوسط الإصلاح</div></div></div>';
+        }).join('') + '</div>';
+      })());
+  }
+
+  function decisions() {
+    var items = S.db.equipment.map(function (e) { return { e: e, r: S.rvr(e.id) }; })
+      .filter(function (x) { return x.r && (x.r.count >= 2 || x.r.verdict !== 'repair'); })
+      .sort(function (a, b) { return b.r.score - a.r.score; });
+    return '<div class="page-h"><div><h1>قرارات الصيانة</h1><p>Repair vs Replace — توصيات مبنية على البيانات</p></div></div>' +
+      '<div class="banner" style="margin-bottom:12px">' + U.icon('spark') + '<div>النظام بيحسب درجة من 100 من: تكلفة الصيانة مقابل سعر البديل، عدد الأعطال، العمر مقابل العمر الافتراضي، وقت التوقف، وتكلفة آخر إصلاح. القرار النهائي يظل للإدارة.</div></div>' +
+      items.map(function (x) {
+        var r = x.r;
+        return '<div class="card"><div style="display:flex;align-items:flex-start;gap:10px">' +
+          '<div class="ic" style="color:var(--dim)">' + U.typeIcon(x.e.type) + '</div>' +
+          '<div style="flex:1"><div style="font-size:13.5px;font-weight:600">' + U.esc(x.e.name) + '</div>' +
+          '<div class="mono" style="font-size:10.5px;color:var(--acc)">' + x.e.id + '</div></div>' +
+          '<div style="text-align:end">' + U.pill(r.verdictAr, r.verdict === 'replace' ? 'bad' : r.verdict === 'review' ? 'warn' : 'ok') +
+          '<div style="font-size:10px;color:var(--dim2);margin-top:4px">درجة ' + r.score + '/100</div></div></div>' +
+          '<div class="bar ' + (r.score >= 62 ? 'bad' : r.score >= 42 ? 'amber' : '') + '" style="margin:10px 0"><i style="width:' + r.score + '%"></i></div>' +
+          r.factors.map(function (f) {
+            return '<div class="metric"><span class="l">' + U.esc(f.l) + ' <span style="color:var(--dim2)">· ' + U.esc(f.v) + '</span></span><span class="v">+' + f.p + '</span></div>';
+          }).join('') +
+          '<div class="note" style="margin-top:9px">' +
+          (r.verdict === 'replace'
+            ? 'الجهاز صرف ' + F().money(r.cost) + ' صيانة مقابل ' + F().money(r.repl) + ' لجهاز جديد، ووقفت عن العمل ' + F().dur(r.downtime * 60) + '. التوصية: استبدال.'
+            : r.verdict === 'review'
+              ? 'التكلفة قاربت سعر البديل — يُفضّل مراجعة الاستبدال في الميزانية القادمة.'
+              : 'تكلفة الصيانة أقل من نصف سعر البديل — الاستمرار في الصيانة أوفر.') +
+          (r.monthsToBE != null ? ' بنفس معدل الأعطال، تكلفة الصيانة هتعدّي سعر جهاز جديد خلال ' + r.monthsToBE + ' شهر.' : '') + '</div>' +
+          '<div class="btn-row" style="margin-top:10px"><button class="btn sm g" data-act="open-device" data-id="' + x.e.id + '">ملف الجهاز</button>' +
+          '<button class="btn sm ghost" data-act="go" data-to="analytics">تحليلات</button></div></div>';
+      }).join('') +
+      (items.length ? '' : U.empty('مفيش أجهزة وصلت لحد القرار'));
+  }
+
+  function mgmtReports() {
+    var rows = S.db.equipment.map(function (e) { return { e: e, c: S.eqCost(e.id), n: S.eqTickets(e.id).filter(function (t) { return t.report; }).length }; })
+      .filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.c - a.c; });
+    var total = rows.reduce(function (s, x) { return s + x.c; }, 0);
+    return '<div class="page-h"><div><h1>تقارير التكاليف</h1><p>Maintenance Cost Report</p></div>' +
+      '<div class="sp"><button class="btn sm g" data-act="print">طباعة / PDF</button></div></div>' +
+      U.card('إجمالي تكاليف الصيانة — ' + F().money(total),
+        '<table class="tbl"><thead><tr><th>الجهاز</th><th>بلاغات</th><th style="text-align:end">التكلفة</th></tr></thead><tbody>' +
+        rows.map(function (x) {
+          return '<tr><td><div style="font-size:12px">' + U.esc(x.e.name) + '</div><div class="mono" style="font-size:10px;color:var(--dim2)">' + x.e.id + '</div></td>' +
+            '<td class="num">' + x.n + '</td><td class="num" style="text-align:end">' + F().money(x.c) + '</td></tr>';
+        }).join('') + '</tbody></table>') +
+      '<div class="note" style="margin-top:10px">التقرير مبني على تقارير الصيانة المسجّلة — كل تقرير بيسجّل التكلفة وقطع الغيار وبيتحفظ في تاريخ الجهاز.</div>';
+  }
+
+  // ---------------- student / faculty portal ----------------
+  function scan() {
+    var eqs = S.db.equipment.slice(0, 12);
+    return '<div class="page-h"><div><h1>امسح كود الجهاز</h1><p>User Portal — إبلاغ عن عطل</p></div></div>' +
+      U.card('', '<div style="text-align:center;padding:6px 0 2px">' +
+        '<div style="width:96px;height:96px;margin:0 auto;border:1.5px dashed var(--line2);border-radius:16px;display:grid;place-items:center;color:var(--dim2)">' + U.icon('scan') + '</div>' +
+        '<div class="note" style="margin-top:10px">وجّه الكاميرا لكود QR المثبّت على الجهاز</div></div>' +
+        '<div class="sep"></div>' +
+        '<form data-form="scan"><div class="field"><label>أو اكتب كود الجهاز</label>' +
+        '<input name="code" placeholder="QNA-LAB03-PC-006" class="mono"></div>' +
+        '<button class="btn p w" type="submit">فتح صفحة الجهاز</button></form>') +
+      U.card('أجهزة معمل الحاسب الآلي 03', '<div class="list">' + eqs.map(function (e) {
+        return '<button class="row tap" style="width:100%;text-align:start" data-act="simulate-scan" data-id="' + e.id + '">' +
+          '<div class="ic">' + U.typeIcon(e.type) + '</div><div class="t"><b>' + U.esc(e.name) + '</b><span class="mono">' + e.id + '</span></div>' +
+          '<div class="end">' + U.pill('مسح', 'acc') + '</div></button>';
+      }).join('') + '</div>');
+  }
+
+  function report(id) {
+    var e = S.eq(id);
+    if (!e) return U.empty('اكتب كود صحيح');
+    return '<div class="page-h"><button class="btn sm ghost" data-act="back">' + U.icon('chev') + '</button><div><h1>الإبلاغ عن عطل</h1><p class="mono">' + e.id + '</p></div></div>' +
+      U.card('', '<div style="display:flex;gap:9px;align-items:center;margin-bottom:12px">' +
+        '<div style="color:var(--dim)">' + U.typeIcon(e.type) + '</div><div><b style="font-size:13px">' + U.esc(e.name) + '</b>' +
+        '<div class="note">' + U.esc(S.lab(e.labId) ? S.lab(e.labId).name : '') + '</div></div></div>' +
+        '<form data-form="report"><input type="hidden" name="eq" value="' + e.id + '">' +
+        '<div class="field"><label>وصف المشكلة</label><textarea name="desc" placeholder="اكتب المشكلة بكلامك العادي…" required>الجهاز بيشتغل شوية وبعد كده بيفصل لوحده.</textarea></div>' +
+        '<div class="field"><label>حالة الجهاز</label><select name="severity">' +
+        '<option value="partial">يعمل جزئيًا — بيفصل أو بيهنج</option><option value="down">متوقف تمامًا — مش بيشتغل خالص</option></select></div>' +
+        '<button class="btn p w" type="submit">' + U.icon('alert') + ' إرسال البلاغ</button></form>') +
+      '<div class="banner acc" style="margin-top:10px">' + U.icon('spark') + '<div>بمجرد الإرسال، النظام بيصنّف العطل بالـ AI، يحسب الأولوية، ويعمل Ticket لفريق الصيانة بوقت التسجيل.</div></div>';
+  }
+
+  function myReports() {
+    var me = S.session.userId;
+    var mine = S.db.tickets.filter(function (t) { return t.reporterId === me || t.reporterName === (S.user() ? S.user().name : ''); });
+    return '<div class="page-h"><div><h1>بلاغاتي</h1><p>My Reports — تابع حالة كل بلاغ</p></div></div>' +
+      (mine.length ? '<div class="card"><div class="list">' + mine.map(function (t) { return U.ticketRow(t); }).join('') + '</div></div>'
+        : U.card('', U.empty('مفيش بلاغات — امسح كود جهاز وبلّغ عن عطل')));
+  }
+
+  g.VIEWS = Object.assign(g.VIEWS || {}, {
+    mgmtHome: mgmtHome, analytics: analytics, decisions: decisions, mgmtReports: mgmtReports,
+    scan: scan, report: report, myReports: myReports
+  });
+})(window);
+/* Router, shell, actions, demo guide. */
+(function (g) {
+  'use strict';
+  var U = g.UI, S = g.ST, F = function () { return g.ST.fmt; };
+  var root = null;
+
+  var NAV = {
+    admin: [
+      { k: 'admin-home', t: 'الرئيسية', ic: 'home' },
+      { k: 'inventory', t: 'الأجهزة', ic: 'box' },
+      { k: 'inspections', t: 'الفحص', ic: 'clock' },
+      { k: 'users', t: 'المستخدمون', ic: 'users' },
+      { k: 'settings', t: 'الإعدادات', ic: 'settings' }
+    ],
+    maintenance: [
+      { k: 'board', t: 'البلاغات', ic: 'wrench' },
+      { k: 'inspections', t: 'الفحص', ic: 'clock' },
+      { k: 'inventory', t: 'الأجهزة', ic: 'box' },
+      { k: 'mnt-reports', t: 'التقارير', ic: 'file' }
+    ],
+    management: [
+      { k: 'mgmt-home', t: 'نظرة عامة', ic: 'chart' },
+      { k: 'analytics', t: 'التحليلات', ic: 'chart' },
+      { k: 'decisions', t: 'القرارات', ic: 'spark' },
+      { k: 'mgmt-reports', t: 'التكاليف', ic: 'file' }
+    ],
+    student: [
+      { k: 'scan', t: 'مسح QR', ic: 'scan' },
+      { k: 'inventory', t: 'أجهزة المعمل', ic: 'box' },
+      { k: 'my-reports', t: 'بلاغاتي', ic: 'alert' }
+    ]
+  };
+
+  var ROUTES = {
+    'login': function () { return g.VIEWS.login(); },
+    'admin-home': function () { return g.VIEWS.adminHome(); },
+    'add-lab': function () { return g.VIEWS.addLab(); },
+    'inventory': function () { return g.VIEWS.inventory(); },
+    'add-device': function (p) { return g.VIEWS.addDevice(p); },
+    'device': function (p) { return g.VIEWS.device(p.id); },
+    'qr': function (p) { return g.VIEWS.qrScreen(p.id); },
+    'users': function () { return g.VIEWS.users(); },
+    'settings': function () { return g.VIEWS.settings(); },
+    'audit': function () { return g.VIEWS.audit(); },
+    'lab': function (p) { return g.VIEWS.lab(p.id); },
+    'board': function () { return g.VIEWS.board(); },
+    'ticket': function (p) { return g.VIEWS.ticket(p.id); },
+    'repair': function (p) { return g.VIEWS.repair(p.id); },
+    'inspections': function () { return g.VIEWS.inspections(); },
+    'inspection': function (p) { return g.VIEWS.inspection(p.id); },
+    'inspect-form': function (p) { return g.VIEWS.inspectForm(p.insp, p.id); },
+    'new-inspection': function () { return g.VIEWS.newInspection(); },
+    'mnt-reports': function () { return g.VIEWS.mntReports(); },
+    'mgmt-home': function () { return g.VIEWS.mgmtHome(); },
+    'analytics': function () { return g.VIEWS.analytics(); },
+    'decisions': function () { return g.VIEWS.decisions(); },
+    'mgmt-reports': function () { return g.VIEWS.mgmtReports(); },
+    'scan': function () { return g.VIEWS.scan(); },
+    'report': function (p) { return g.VIEWS.report(p.id); },
+    'my-reports': function () { return g.VIEWS.myReports(); }
+  };
+
+  var GUIDE = [
+    { t: 'سجّل معمل جديد', d: 'مسؤول النظام: «معمل الإلكترونيات 04» — الكلية والمبنى والسعة. الفورم جاهز، دوس تسجيل.', go: 'add-lab' },
+    { t: 'أضف جهاز للمعمل', d: 'سجّل جهاز جديد. النظام هيولّد كود فريد + QR تلقائيًا.', go: 'add-device' },
+    { t: 'شوف الجرد والأكواد', d: 'كل جهاز له كود ثابت وQR — والجرد بيوضح الحالة والموقع.', go: 'inventory' },
+    { t: 'طالب يمسح QR على جهاز فيه مشكلة', d: 'افتح صفحة QNA-LAB03-PC-006 — زي ما الطالب شافها بعد المسح.', go: 'device', id: 'QNA-LAB03-PC-006' },
+    { t: 'يكتب الوصف ويرسل', d: '«الجهاز بيشتغل شوية وبعد كده بيفصل لوحده» — الوصف جاهز.', go: 'report', id: 'QNA-LAB03-PC-006' },
+    { t: 'AI صنّف العطل', d: 'التصنيف والأولوية والفريق — والفني يعتمد بعد الفحص.', go: 'board' },
+    { t: 'الفني يستلم ويبدأ', d: 'من البلاغ: «استلام البلاغ وبدء العمل» — الأوقات بتتسجل.', go: 'board' },
+    { t: 'تقرير الصيانة', d: 'السبب والإجراء وقطع الغيار والتكلفة، والوقت يتسجل تلقائيًا.', go: 'mnt-reports' },
+    { t: 'الإدارة: تاريخ الجهاز والتوصية', d: '8 أعطال و6,500 ج.م صيانة مقابل 12,000 جهاز جديد → توصية استبدال.', go: 'decisions' }
+  ];
+
+  var ROLE_OF = {
+    'admin-home': 'admin', 'inventory': 'admin', 'users': 'admin', 'settings': 'admin', 'audit': 'admin',
+    'add-lab': 'admin', 'add-device': 'admin', 'lab': 'admin',
+    'board': 'maintenance', 'ticket': 'maintenance', 'repair': 'maintenance', 'mnt-reports': 'maintenance',
+    'inspections': 'maintenance', 'inspection': 'maintenance', 'inspect-form': 'maintenance', 'new-inspection': 'maintenance',
+    'mgmt-home': 'management', 'analytics': 'management', 'decisions': 'management', 'mgmt-reports': 'management',
+    'scan': 'student', 'report': 'student', 'my-reports': 'student', 'device': 'student', 'qr': 'student'
+  };
+  var DEFAULT_USER = { admin: 'U-ADM', maintenance: 'U-TECH', management: 'U-MGT', student: 'U-STU' };
+
+  function readHash() {
+    var h = (location.hash || '').replace(/^#\/?/, '');
+    if (!h) return null;
+    var parts = h.split('/');
+    var name = parts[0];
+    if (!ROUTES[name]) return null;
+    return { name: name, params: { id: parts[1] ? decodeURIComponent(parts[1]) : undefined } };
+  }
+  function writeHash(name, params) {
+    var h = '#/' + name + (params && params.id ? '/' + encodeURIComponent(params.id) : '');
+    if (location.hash !== h) { try { history.replaceState(null, '', h); } catch (e) { location.hash = h; } }
+  }
+
+  function homeFor(role) {
+    return { admin: 'admin-home', maintenance: 'board', management: 'mgmt-home', student: 'scan', faculty: 'scan' }[role] || 'admin-home';
+  }
+
+  function go(name, params, push) {
+    if (!S.session.role && name !== 'login') name = 'login';
+    if (push !== false && S.route.name !== name) S.stack.push({ name: S.route.name, params: S.route.params });
+    S.route = { name: name, params: params || {} };
+    if (S.guide.open) {
+      var gi = -1;
+      for (var k = 0; k < GUIDE.length; k++) {
+        var gs = GUIDE[k];
+        if (gs.go === name && (!gs.id || gs.id === S.route.params.id)) { gi = k; break; }
+      }
+      if (gi > -1) S.guide.step = gi;
+    }
+    writeHash(name, S.route.params);
+    render();
+    var m = document.querySelector('main');
+    if (m) window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  g.GO = go;
+
+  function back() {
+    var prev = S.stack.pop();
+    if (prev && prev.name && ROUTES[prev.name]) { S.route = prev; render(); }
+    else go(homeFor(S.session.role), {}, false);
+  }
+
+  function toast(msg, kind) {
+    var el = document.getElementById('toast');
+    if (!el) return;
+    el.className = 'toast show ' + (kind || '');
+    el.textContent = msg;
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.className = 'toast'; }, 2600);
+  }
+  g.TOAST = toast;
+
+  function header() {
+    var u = S.user();
+    var roleName = { admin: 'مسؤول النظام', maintenance: 'فريق الصيانة', management: 'إدارة الجامعة', student: 'طالب', faculty: 'عضو هيئة تدريس' }[S.session.role] || '';
+    return '<div class="top"><div class="brand"><div class="logo">' + U.icon('box') + '</div>' +
+      '<div><div class="brand-t">معمل</div><div class="brand-s">إدارة وصيانة أجهزة المعامل</div></div></div>' +
+      '<div class="top-right">' +
+      '<div class="clock" data-act="toggle-clock" title="وضع الساعة">' + '<span class="dot"></span>' + F().time(S.now()) + (S.clock.mode === 'demo' ? ' · ديمو' : '') + '</div>' +
+      '<button class="who" data-act="open-me"><div class="av">' + (u ? U.esc(u.initials) : '؟') + '</div>' +
+      '<div><b>' + (u ? U.esc(u.name) : '') + '</b><span>' + roleName + '</span></div></button>' +
+      '</div></div>';
+  }
+
+  function nav() {
+    var items = NAV[S.session.role] || NAV.student;
+    return '<nav class="nav">' + items.map(function (i) {
+      var on = S.route.name === i.k || (i.k === 'inventory' && S.route.name === 'device');
+      return '<button class="' + (on ? 'on' : '') + '" data-act="nav" data-to="' + i.k + '">' + U.icon(i.ic) + '<span>' + i.t + '</span></button>';
+    }).join('') + '</nav>';
+  }
+
+  function guideBar() {
+    if (!S.guide.open) return '';
+    var st = GUIDE[S.guide.step];
+    var exp = S.guide.exp !== false;
+    return '<div class="guide fade-in">' +
+      '<div class="gh">' + U.icon('play') + '<span>خطوة ' + (S.guide.step + 1) + ' من ' + GUIDE.length + '</span>' +
+      '<button class="x" data-act="guide-toggle" aria-label="تصغير">' + (exp ? '–' : '+') + '</button>' +
+      '<button class="x" data-act="guide-close" aria-label="إغلاق">✕</button></div>' +
+      (exp ? '<div class="gt"><b>' + U.esc(st.t) + '</b><br>' + U.esc(st.d) + '</div>'
+           : '<div class="gt" style="font-size:12px"><b>' + U.esc(st.t) + '</b></div>') +
+      '<div class="gb"><button class="btn g sm" data-act="guide-go">' + (S.guide.step === GUIDE.length - 1 ? 'إعادة من الأول' : 'التالي') + '</button>' +
+      '<button class="btn p sm" data-act="guide-jump">اذهب للشاشة</button></div></div>';
+  }
+
+  function sheet(html) {
+    var el = document.createElement('div');
+    el.className = 'sheet-back';
+    el.innerHTML = '<div class="sheet">' + html + '</div>';
+    el.addEventListener('click', function (e) { if (e.target === el) el.remove(); });
+    document.body.appendChild(el);
+    return el;
+  }
+  function closeSheet() { var s = document.querySelector('.sheet-back'); if (s) s.remove(); }
+
+  function render() {
+    if (!root) root = document.getElementById('app');
+    if (!S.session.role) {
+      root.innerHTML = g.VIEWS.login();
+      return;
+    }
+    var view = ROUTES[S.route.name] || ROUTES[homeFor(S.session.role)];
+    var body;
+    try { body = view(S.route.params || {}); } catch (err) { body = U.empty('خطأ في الشاشة: ' + err.message); }
+    document.body.classList.toggle('guide-on', !!S.guide.open && S.guide.exp !== false);
+    root.innerHTML = '<div class="shell">' + header() + nav() + '<main>' + body + '</main></div>' + guideBar() +
+      '<div id="toast" class="toast"></div>';
+  }
+  g.RENDER = render;
+
+  // ---------------- events ----------------
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    var id = el.getAttribute('data-id');
+    switch (act) {
+      case 'login':
+        S.session = { role: el.getAttribute('data-role'), userId: el.getAttribute('data-uid') };
+        S.stack = [];
+        S.guide.open = true; S.guide.step = 0;
+        go(homeFor(S.session.role), {}, false);
+        toast('تم الدخول — ' + (S.user() ? S.user().name : ''));
+        break;
+      case 'nav': go(el.getAttribute('data-to')); break;
+      case 'go': go(el.getAttribute('data-to'), { id: id, insp: el.getAttribute('data-insp') }); break;
+      case 'back': back(); break;
+      case 'open-device': go('device', { id: id }); break;
+      case 'open-ticket': go('ticket', { id: id }); break;
+      case 'open-qr': go('qr', { id: id }); break;
+      case 'open-lab': go('lab', { id: id }); break;
+      case 'open-inspection': go('inspection', { id: id }); break;
+      case 'inspect-device': go('inspect-form', { insp: el.getAttribute('data-id'), id: el.getAttribute('data-eq') }); break;
+      case 'simulate-scan': go('device', { id: id }); break;
+      case 'ack':
+        S.ackTicket(id, S.session.userId);
+        toast('تم استلام البلاغ وبدء العمل — الأوقات اتسجلت');
+        render(); break;
+      case 'close-ticket':
+        S.closeTicket(id); toast('تم إغلاق البلاغ'); render(); break;
+      case 'confirm-cat': {
+        var sel = document.querySelector('[data-input="cat"]');
+        if (sel && sel.value) {
+          S.confirmCategory(id, sel.value, sel.value === 'Network' ? 'Network' : sel.value === 'Software' ? 'Software' : 'Hardware');
+          toast('تم تأكيد تصنيف العطل'); render();
+        } else toast('اختر تصنيف أولًا');
+        break;
+      }
+      case 'tab': S.filter.tab = el.getAttribute('data-k'); render(); break;
+      case 'clock-mode': S.clock.mode = el.getAttribute('data-k'); S.persist(); render(); break;
+      case 'toggle-clock':
+        sheet('<h3>وضع الساعة</h3><div class="note" style="margin-bottom:12px">في وضع الديمو الساعة بتتقدّم تلقائيًا مع كل خطوة عشان الأزمنة (Response / Repair / Total) تظهر واقعية. في الوضع الحقيقي بتسجّل الوقت الفعلي.</div>' +
+          '<div class="seg"><button class="' + (S.clock.mode === 'demo' ? 'on' : '') + '" data-act="clock-mode" data-k="demo">ديمو</button>' +
+          '<button class="' + (S.clock.mode === 'real' ? 'on' : '') + '" data-act="clock-mode" data-k="real">حقيقية</button></div>' +
+          '<button class="btn ghost w" style="margin-top:12px" data-act="close-sheet">إغلاق</button>');
+        break;
+      case 'close-sheet': closeSheet(); break;
+      case 'open-me':
+        sheet('<h3>' + (S.user() ? U.esc(S.user().name) : '') + '</h3><div class="note" style="margin-bottom:12px">' + (S.user() ? U.esc(S.user().title) : '') + '</div>' +
+          '<div class="note" style="margin-bottom:8px">تبديل الدور (للعرض):</div>' +
+          ['U-ADM', 'U-TECH', 'U-MGT', 'U-STU'].map(function (uid) {
+            var u = S.db.users.filter(function (x) { return x.id === uid; })[0];
+            return '<button class="row tap" style="width:100%;text-align:start" data-act="switch-role" data-uid="' + uid + '">' +
+              '<div class="ic">' + U.esc(u.initials) + '</div><div class="t"><b>' + U.esc(u.name) + '</b><span>' + U.esc(u.title) + '</span></div></button>';
+          }).join('') +
+          '<div class="sep"></div>' +
+          '<button class="btn g w" data-act="guide-open">' + U.icon('play') + ' دليل العرض — ' + GUIDE.length + ' خطوات</button>' +
+          '<button class="btn ghost w" style="margin-top:8px" data-act="logout">' + U.icon('logout') + ' خروج</button>');
+        break;
+      case 'switch-role': {
+        var u2 = S.db.users.filter(function (x) { return x.id === el.getAttribute('data-uid'); })[0];
+        S.session = { role: u2.role, userId: u2.id };
+        closeSheet(); S.stack = []; go(homeFor(u2.role), {}, false); toast('دخلت كـ ' + u2.name);
+        break;
+      }
+      case 'logout': closeSheet(); S.session = { role: null, userId: null }; S.route = { name: 'login', params: {} }; render(); break;
+      case 'guide-open': closeSheet(); S.guide.open = true; S.guide.step = 0; render(); break;
+      case 'guide-close': S.guide.open = false; render(); break;
+      case 'guide-toggle': S.guide.exp = !(S.guide.exp !== false); render(); break;
+      case 'guide-jump': {
+        var st = GUIDE[S.guide.step];
+        go(st.go, { id: st.id });
+        break;
+      }
+      case 'guide-go':
+        S.guide.step = (S.guide.step + 1) % GUIDE.length;
+        var st2 = GUIDE[S.guide.step];
+        go(st2.go, { id: st2.id });
+        break;
+      case 'move-device': {
+        sheet('<h3>نقل الجهاز لمعمل آخر</h3><div class="note" style="margin-bottom:10px">الكود التعريفي بيفضل ثابت — اللي بيتغير هو الموقع في بيانات الجهاز.</div>' +
+          S.db.labs.map(function (l) {
+            return '<button class="row tap" style="width:100%;text-align:start" data-act="do-move" data-id="' + id + '" data-lab="' + l.id + '">' +
+              '<div class="ic">' + U.icon('box') + '</div><div class="t"><b>' + U.esc(l.name) + '</b><span class="mono">' + l.code + '</span></div></button>';
+          }).join(''));
+        break;
+      }
+      case 'do-move':
+        S.moveEquipment(id, el.getAttribute('data-lab'));
+        closeSheet(); toast('تم نقل الجهاز'); render(); break;
+      case 'audit-device': {
+        var e = S.eq(id);
+        S.auditSet(id, e.audit === 'verified' ? 'missing' : 'verified');
+        toast('تم تحديث حالة الجرد: ' + (S.eq(id).audit === 'verified' ? 'مطابق' : 'مفقود')); render(); break;
+      }
+      case 'reset-demo':
+        S.reset(true); S.stack = []; S.guide.open = true; S.guide.step = 0; go(homeFor(S.session.role), {}, false); toast('تمت إعادة ضبط البيانات'); break;
+      case 'print': window.print(); break;
+    }
+  });
+
+  document.addEventListener('submit', function (ev) {
+    var f = ev.target.closest('form[data-form]');
+    if (!f) return;
+    ev.preventDefault();
+    var kind = f.getAttribute('data-form');
+    var d = {};
+    Array.prototype.forEach.call(f.elements, function (el) {
+      if (el.name) d[el.name] = el.value;
+    });
+    if (kind === 'lab') {
+      if (S.lab(d.code)) { toast('الكود مستخدم بالفعل'); return; }
+      var lid = S.addLab(d);
+      toast('تم تسجيل المعمل ' + lid + ' — أضف أجهزة');
+      go('add-device', { id: lid });
+    } else if (kind === 'device') {
+      var e = S.addEquipment(d);
+      toast('تم توليد الكود ' + e.id);
+      go('qr', { id: e.id });
+    } else if (kind === 'report') {
+      var t = S.reportFault(d.eq, S.session.userId, d.desc, d.severity);
+      toast('تم إنشاء البلاغ ' + t.id + ' — تصنيف AI: ' + t.category);
+      go('ticket', { id: t.id });
+    } else if (kind === 'repair') {
+      S.completeTicket(d.id, {
+        cause: d.cause, diagnosis: d.diagnosis, actions: d.actions, parts: d.parts,
+        cost: Number(d.cost) || 0, notes: d.notes, finalStatus: d.finalStatus
+      }, 60);
+      toast('تم حفظ التقرير — Repair Duration وTotal Resolution اتحسبوا');
+      go('ticket', { id: d.id });
+    } else if (kind === 'inspect') {
+      S.saveInspectionItem(d.insp, d.eq, {
+        status: d.status, notes: d.notes, needsMaintenance: d.needs === 'yes'
+      });
+      toast('تم تسجيل نتيجة الفحص');
+      go('inspection', { id: d.insp });
+    } else if (kind === 'new-inspection') {
+      var parts = d.term.split('|');
+      var ins = S.createInspection(d.labId, parts[0], parts[1], d.year, d.due + 'T00:00:00');
+      toast('تم إنشاء جدول الفحص');
+      go('inspection', { id: ins.id });
+    } else if (kind === 'scan') {
+      var code = (d.code || '').trim().toUpperCase();
+      var found = S.eq(code) || S.db.equipment.filter(function (x) { return x.serial === d.code; })[0];
+      if (found) go('device', { id: found.id });
+      else toast('مفيش جهاز بالكود ده');
+    }
+  });
+
+  document.addEventListener('input', function (ev) {
+    var el = ev.target.closest('[data-input]');
+    if (!el) return;
+    var k = el.getAttribute('data-input');
+    if (k === 'q') {
+      S.filter.q = el.value;
+      clearTimeout(window._qT);
+      window._qT = setTimeout(function () {
+        var pos = el.selectionStart;
+        render();
+        var n = document.querySelector('[data-input="q"]');
+        if (n) { n.focus(); n.setSelectionRange(pos, pos); }
+      }, 180);
+    } else if (k === 'prefix') {
+      S.db.settings.prefix = el.value.toUpperCase(); S.persist();
+    }
+  });
+  document.addEventListener('change', function (ev) {
+    var el = ev.target.closest('[data-input]');
+    if (!el) return;
+    var k = el.getAttribute('data-input');
+    if (k === 'lab' || k === 'type') { S.filter[k] = el.value; render(); }
+  });
+
+  // boot
+  var restored = S.restore();
+  var fromHash = readHash();
+  if (fromHash) {
+    if (!S.session.role && fromHash.name !== 'login') {
+      var role = ROLE_OF[fromHash.name] || 'student';
+      S.session = { role: role, userId: DEFAULT_USER[role] };
+    }
+    S.route = fromHash;
+  } else if (restored && S.session.role) {
+    S.route = { name: homeFor(S.session.role), params: {} };
+  }
+  window.addEventListener('hashchange', function () {
+    var h = readHash();
+    if (!h) return;
+    if (!S.session.role && h.name !== 'login') { var r = ROLE_OF[h.name] || 'student'; S.session = { role: r, userId: DEFAULT_USER[r] }; }
+    S.route = h; render();
+  });
+  document.addEventListener('DOMContentLoaded', function () { render(); });
+  if (document.readyState !== 'loading') render();
+})(window);
+</script></body></html>
